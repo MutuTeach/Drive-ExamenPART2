@@ -1,0 +1,2301 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a1628" />
+  <title>DGT Quiz · Permiso B</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23fcd34d'/%3E%3Ctext x='50%25' y='50%25' font-family='Impact,sans-serif' font-size='22' font-weight='900' text-anchor='middle' dominant-baseline='central' fill='%230a1628'%3EB%3C/text%3E%3C/svg%3E">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    html, body, #root {
+      margin: 0; padding: 0; min-height: 100vh;
+      background: #050b18;
+      overflow-x: hidden;
+    }
+    body {
+      font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      user-select: none;
+      overscroll-behavior-y: none;
+      touch-action: manipulation;
+    }
+    * { box-sizing: border-box; }
+
+    /* Mobile-friendly buttons */
+    button {
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
+      cursor: pointer;
+    }
+    button:active:not(:disabled) {
+      transform: scale(0.97);
+      transition: transform 0.08s ease-out;
+    }
+    button:disabled {
+      cursor: default;
+    }
+
+    /* Allow text selection on questions for accessibility */
+    p, h1, h2, h3 {
+      -webkit-user-select: text;
+      user-select: text;
+    }
+
+    /* Prevent iOS bounce/scroll on background */
+    html {
+      height: 100%;
+      overflow: hidden;
+    }
+    body {
+      height: 100%;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* Safe area for iPhone notch + home indicator */
+    .safe-wrapper {
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+
+    /* Loading screen */
+    #loader {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      background: #050b18; color: #fcd34d; font-family: 'Bebas Neue', sans-serif;
+      font-size: 32px; letter-spacing: 0.1em; z-index: 9999;
+      transition: opacity 0.4s; pointer-events: none;
+    }
+    #loader.hide { opacity: 0; }
+    #error {
+      position: fixed; top: max(20px, env(safe-area-inset-top)); left: 20px; right: 20px;
+      background: #7f1d1d; color: #fecaca; padding: 16px;
+      border-radius: 8px; font-family: monospace; font-size: 13px;
+      z-index: 10000; white-space: pre-wrap; max-height: 80vh; overflow: auto;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="loader">CARGANDO…</div>
+  <div id="error"></div>
+  <div id="root"></div>
+  <script>
+    // Surface any errors visibly
+    window.addEventListener('error', (e) => {
+      const el = document.getElementById('error');
+      if (el) {
+        el.style.display = 'block';
+        el.textContent = 'ERROR:\n' + (e.message || e.error || e) + '\n\n' + (e.error?.stack || '');
+      }
+    });
+    // Hide tailwind warning
+    const origWarn = console.warn;
+    console.warn = function(...args) {
+      if (args[0] && String(args[0]).includes('cdn.tailwindcss.com')) return;
+      origWarn.apply(console, args);
+    };
+  </script>
+  <script type="text/babel" data-presets="react">
+    console.log('Script ejecutándose...');
+    const { useState, useEffect, useMemo } = React;
+
+    // ===== INLINE LUCIDE ICONS =====
+    const Icon = ({ size = 24, fill = 'none', stroke = 'currentColor', strokeWidth = 2, children, style, className, ...rest }) => (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke={stroke} strokeWidth={strokeWidth}
+        strokeLinecap="round" strokeLinejoin="round" style={style} className={className} {...rest}>
+        {children}
+      </svg>
+    );
+    const Heart = (p) => <Icon {...p}><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.29 1.51 4.04 3 5.5l7 7Z"/></Icon>;
+    const X = (p) => <Icon {...p}><path d="M18 6 6 18"/><path d="m6 6 12 12"/></Icon>;
+    const Check = (p) => <Icon {...p}><path d="M20 6 9 17l-5-5"/></Icon>;
+    const ChevronRight = (p) => <Icon {...p}><path d="m9 18 6-6-6-6"/></Icon>;
+    const BookOpen = (p) => <Icon {...p}><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></Icon>;
+    const Trophy = (p) => <Icon {...p}><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></Icon>;
+    const Flame = (p) => <Icon {...p}><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5Z"/></Icon>;
+    const Home = (p) => <Icon {...p}><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></Icon>;
+    const RefreshCw = (p) => <Icon {...p}><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></Icon>;
+    const Filter = (p) => <Icon {...p}><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></Icon>;
+    const Award = (p) => <Icon {...p}><path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526"/><circle cx="12" cy="8" r="6"/></Icon>;
+    const Target = (p) => <Icon {...p}><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></Icon>;
+    const Zap = (p) => <Icon {...p}><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></Icon>;
+    const Play = (p) => <Icon {...p}><polygon points="6 3 20 12 6 21 6 3"/></Icon>;
+    const ArrowLeft = (p) => <Icon {...p}><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></Icon>;
+
+const QUESTIONS = [
+  {
+    id: 1, tema: 3, page: 31, difficulty: 'easy',
+    es: {
+      q: "¿A qué velocidad el campo visual del conductor se reduce a aproximadamente 30°?",
+      opts: ["0 km/h (parado)", "65 km/h", "130 km/h"],
+      correct: 2,
+      exp: "Efecto túnel: a 0 km/h el campo visual es 180°, a 65 km/h se reduce a 70° y a 130 km/h a solo 30°. A más velocidad, más estrecho es el campo visual."
+    },
+    ru: {
+      q: "При какой скорости поле зрения водителя сужается приблизительно до 30°?",
+      opts: ["0 км/ч (стоя)", "65 км/ч", "130 км/ч"],
+      correct: 2,
+      exp: "Эффект тоннеля: при 0 км/ч поле зрения 180°, при 65 км/ч — 70°, а при 130 км/ч — лишь 30°. Чем выше скорость, тем уже поле зрения."
+    }
+  },
+  {
+    id: 2, tema: 3, page: 31, difficulty: 'easy',
+    es: {
+      q: "¿Cuál se considera un tiempo de reacción normal del conductor?",
+      opts: ["0,5 segundos", "0,75 segundos", "1,5 segundos"],
+      correct: 1,
+      exp: "Se considera normal un tiempo de reacción de 0,75 segundos. NO depende de la velocidad, sino de los reflejos, estado psicofísico y entorno."
+    },
+    ru: {
+      q: "Какое время реакции водителя считается нормальным?",
+      opts: ["0,5 секунды", "0,75 секунды", "1,5 секунды"],
+      correct: 1,
+      exp: "Нормальное время реакции — 0,75 секунды. НЕ зависит от скорости, а от рефлексов, психофизического состояния и окружения."
+    }
+  },
+  {
+    id: 3, tema: 3, page: 31, difficulty: 'medium',
+    es: {
+      q: "La distancia de reacción es:",
+      opts: ["El espacio recorrido desde que se acciona el freno hasta detenerse", "El espacio recorrido durante el tiempo de reacción del conductor", "La suma de la distancia de frenado y la separación lateral"],
+      correct: 1,
+      exp: "Distancia de reacción = espacio recorrido durante el tiempo de reacción, desde que el conductor percibe el estímulo hasta que responde."
+    },
+    ru: {
+      q: "Расстояние реакции — это:",
+      opts: ["Расстояние от нажатия тормоза до полной остановки", "Расстояние, пройденное за время реакции водителя", "Сумма тормозного пути и бокового расстояния"],
+      correct: 1,
+      exp: "Расстояние реакции = расстояние, пройденное за время реакции, с момента восприятия стимула до реакции на него."
+    }
+  },
+  {
+    id: 4, tema: 3, page: 31, difficulty: 'medium',
+    es: {
+      q: "La distancia de frenado depende de todos estos factores EXCEPTO:",
+      opts: ["La velocidad y la carga del vehículo", "El tiempo de reacción del conductor", "Las condiciones técnicas del vehículo y las ambientales"],
+      correct: 1,
+      exp: "La distancia de frenado depende de: velocidad, carga, condiciones técnicas (frenos, neumáticos), ambientales y conductor. El tiempo de reacción afecta a la distancia de REACCIÓN, no a la de frenado."
+    },
+    ru: {
+      q: "Тормозной путь зависит от всех перечисленных факторов, КРОМЕ:",
+      opts: ["Скорости и груза транспортного средства", "Времени реакции водителя", "Технического состояния автомобиля и окружающих условий"],
+      correct: 1,
+      exp: "Тормозной путь зависит от: скорости, груза, техсостояния (тормоза, шины), окружающих условий и водителя. Время реакции влияет на расстояние РЕАКЦИИ, а не на тормозной путь."
+    }
+  },
+  {
+    id: 5, tema: 3, page: 31, difficulty: 'hard',
+    es: {
+      q: "Cuando se duplica la velocidad, la distancia de frenado:",
+      opts: ["Se duplica también", "Se mantiene igual con buenos frenos", "Se cuadruplica (es cuatro veces mayor)"],
+      correct: 2,
+      exp: "TRAMPA CLÁSICA. La distancia de frenado aumenta en MAYOR proporción que la velocidad. Si se duplica la velocidad → distancia de frenado CUATRO veces mayor."
+    },
+    ru: {
+      q: "При удвоении скорости тормозной путь:",
+      opts: ["Удваивается", "Остаётся таким же при хороших тормозах", "Увеличивается В ЧЕТЫРЕ РАЗА"],
+      correct: 2,
+      exp: "КЛАССИЧЕСКАЯ ЛОВУШКА. Тормозной путь растёт быстрее скорости. Удвоение скорости → тормозной путь В 4 РАЗА БОЛЬШЕ."
+    }
+  },
+  {
+    id: 6, tema: 3, page: 31, difficulty: 'medium',
+    es: {
+      q: "La distancia de detención (parada absoluta) es:",
+      opts: ["Solo la distancia de frenado", "La suma de la distancia de reacción y la distancia de frenado", "El espacio que se recorre antes de percibir el obstáculo"],
+      correct: 1,
+      exp: "Distancia de detención = distancia de reacción + distancia de frenado. Es el espacio total desde que se percibe el obstáculo hasta la detención total."
+    },
+    ru: {
+      q: "Расстояние остановки (полное торможение) — это:",
+      opts: ["Только тормозной путь", "Сумма расстояния реакции и тормозного пути", "Расстояние до восприятия препятствия"],
+      correct: 1,
+      exp: "Расстояние остановки = расстояние реакции + тормозной путь. Полный путь с момента восприятия препятствия до полной остановки."
+    }
+  },
+  {
+    id: 7, tema: 3, page: 31, difficulty: 'easy',
+    es: {
+      q: "Circular durante mucho tiempo a velocidad elevada propicia:",
+      opts: ["Solo aumenta la fatiga visual", "La aparición de fatiga, hostilidad y agresividad del conductor", "Mejora los reflejos del conductor"],
+      correct: 1,
+      exp: "Alta velocidad prolongada genera tensión → fatiga, hostilidad y agresividad, lo que afecta a la seguridad de la circulación."
+    },
+    ru: {
+      q: "Длительное движение на высокой скорости вызывает:",
+      opts: ["Только зрительную усталость", "Усталость, враждебность и агрессивность водителя", "Улучшение рефлексов водителя"],
+      correct: 1,
+      exp: "Долгая высокая скорость → напряжение → усталость, враждебность и агрессивность, что подрывает безопасность движения."
+    }
+  },
+  {
+    id: 8, tema: 3, page: 32, difficulty: 'easy',
+    es: {
+      q: "La separación lateral con otros vehículos depende de:",
+      opts: ["Solo la velocidad", "La velocidad, el estado de la calzada, los vehículos que se cruzan y las condiciones meteorológicas", "Únicamente del peso del vehículo"],
+      correct: 1,
+      exp: "Separación lateral depende de 4 factores: velocidad, estado de la calzada, vehículos que se cruzan, condiciones meteorológicas/ambientales."
+    },
+    ru: {
+      q: "Боковое расстояние от других машин зависит от:",
+      opts: ["Только от скорости", "Скорости, состояния дороги, встречных машин и метеоусловий", "Только от веса транспортного средства"],
+      correct: 1,
+      exp: "Боковая дистанция зависит от 4 факторов: скорость, состояние проезжей части, встречные ТС, метеоусловия."
+    }
+  },
+  {
+    id: 9, tema: 3, page: 32, difficulty: 'easy',
+    es: {
+      q: "La distancia de seguridad es:",
+      opts: ["La distancia entre dos carriles paralelos", "El espacio mínimo para detenerse sin colisionar con el vehículo de delante en frenado brusco", "Una norma sólo aplicable en autopista"],
+      correct: 1,
+      exp: "Distancia de seguridad = espacio mínimo con el vehículo de delante para detenerse sin colisionar en caso de frenado brusco e inesperado."
+    },
+    ru: {
+      q: "Дистанция безопасности — это:",
+      opts: ["Расстояние между двумя параллельными полосами", "Минимальное расстояние для остановки без столкновения при резком торможении впереди идущего", "Норма, применимая только на автомагистрали"],
+      correct: 1,
+      exp: "Дистанция безопасности = минимальное расстояние от впереди идущего ТС, позволяющее остановиться без столкновения при резком и неожиданном торможении."
+    }
+  },
+  {
+    id: 10, tema: 3, page: 32, difficulty: 'medium',
+    es: {
+      q: "¿Cuál es la principal causa de los accidentes por alcance?",
+      opts: ["Conducir a velocidad inferior a la permitida", "No guardar la distancia de seguridad con el vehículo de delante", "Adelantar por la izquierda"],
+      correct: 1,
+      exp: "No guardar la distancia de seguridad es la PRINCIPAL causa de los accidentes por alcance."
+    },
+    ru: {
+      q: "Какова основная причина ДТП с попутным столкновением?",
+      opts: ["Движение со скоростью ниже разрешённой", "Несоблюдение дистанции безопасности с впереди идущим", "Обгон слева"],
+      correct: 1,
+      exp: "Несоблюдение дистанции безопасности — ГЛАВНАЯ причина попутных столкновений."
+    }
+  },
+  {
+    id: 11, tema: 3, page: 32, difficulty: 'medium',
+    es: {
+      q: "Debe AUMENTARSE la distancia de seguridad cuando:",
+      opts: ["Solo en autopistas", "Aumenta la velocidad, hay visibilidad reducida, baja adherencia, o el conductor no está pleno", "Solo cuando llueve"],
+      correct: 1,
+      exp: "Aumentar la distancia con: velocidad mayor, visibilidad reducida, baja adherencia (lluvia, hielo), o conductor no en plenitud de facultades."
+    },
+    ru: {
+      q: "Дистанцию безопасности следует УВЕЛИЧИТЬ, когда:",
+      opts: ["Только на автомагистралях", "Растёт скорость, плохая видимость, низкое сцепление, или водитель не в полной форме", "Только при дожде"],
+      correct: 1,
+      exp: "Увеличить дистанцию при: росте скорости, плохой видимости, низком сцеплении (дождь, лёд), или когда водитель не в полной форме."
+    }
+  },
+  {
+    id: 12, tema: 3, page: 32, difficulty: 'medium',
+    es: {
+      q: "¿Quién está EXENTO de dejar espacio libre que permita detenerse sin colisionar con el de delante?",
+      opts: ["Los conductores de turismos", "Los ciclistas que circulen en GRUPO", "Los camiones de más de 3.500 kg"],
+      correct: 1,
+      exp: "Todo conductor debe dejar ese espacio libre EXCEPTO los ciclistas que circulen en GRUPO."
+    },
+    ru: {
+      q: "Кто ОСВОБОЖДЁН от обязанности держать дистанцию безопасности?",
+      opts: ["Водители легковых авто", "Велосипедисты, едущие В ГРУППЕ", "Грузовики свыше 3.500 кг"],
+      correct: 1,
+      exp: "Все водители обязаны держать дистанцию, КРОМЕ велосипедистов, едущих В ГРУППЕ."
+    }
+  },
+  {
+    id: 13, tema: 3, page: 32, difficulty: 'hard',
+    es: {
+      q: "La separación mínima de 50 metros se aplica cuando:",
+      opts: ["Hay un solo carril por sentido y el vehículo tiene MMA superior a 3.500 kg o conjunto de más de 10 metros", "Siempre, en cualquier caso", "Solo en zona urbana"],
+      correct: 0,
+      exp: "50 m mínimos cuando se cumplen las dos condiciones anteriores Y la MMA del vehículo es > 3.500 kg O el conjunto supera 10 m de longitud total."
+    },
+    ru: {
+      q: "Минимальное расстояние 50 метров применяется, когда:",
+      opts: ["Одна полоса на направление и MMA > 3.500 кг или состав длиннее 10 м", "Всегда, в любом случае", "Только в городской зоне"],
+      correct: 0,
+      exp: "Минимум 50 м при выполнении двух предыдущих условий И когда MMA > 3.500 кг ИЛИ длина состава > 10 м."
+    }
+  },
+  {
+    id: 14, tema: 3, page: 32, difficulty: 'hard',
+    es: {
+      q: "¿Cuándo NO es obligatorio dejar espacio que permita al que sigue adelantarte?",
+      opts: ["En poblado, donde está prohibido adelantar, donde haya más de un carril en el mismo sentido, etc.", "Solo en autovías", "En cualquier vía rural"],
+      correct: 0,
+      exp: "No obligatorio: en poblado, donde está prohibido adelantar, más de un carril mismo sentido, intensidad no permite adelantar, o se ha señalado propósito de adelantar."
+    },
+    ru: {
+      q: "Когда НЕ обязательно оставлять место для обгона следующему?",
+      opts: ["В населённом пункте, где обгон запрещён, при нескольких полосах одного направления, и т.д.", "Только на автомагистралях", "На любой сельской дороге"],
+      correct: 0,
+      exp: "Не обязательно: в населённом пункте, где обгон запрещён, при нескольких полосах в направлении, при плотном движении, или когда уже сигнализировал об обгоне."
+    }
+  },
+  {
+    id: 15, tema: 4, page: 33, difficulty: 'easy',
+    es: {
+      q: "La regla de seguridad RSM se refiere a:",
+      opts: ["Reflejos, Seguridad, Marcha", "Retrovisor, Señal, Maniobra", "Reducir, Señalizar, Mover"],
+      correct: 1,
+      exp: "RSM = Retrovisor (observar la vía), Señal (advertir la maniobra), Maniobra (realizar la misma). Tres pasos antes de cualquier maniobra."
+    },
+    ru: {
+      q: "Правило безопасности RSM означает:",
+      opts: ["Рефлексы, Безопасность, Движение", "Зеркало, Сигнал, Манёвр (Retrovisor, Señal, Maniobra)", "Замедление, Сигнал, Движение"],
+      correct: 1,
+      exp: "RSM = Зеркало (Retrovisor) — наблюдать дорогу, Сигнал (Señal) — предупредить, Манёвр (Maniobra) — выполнить. Три шага перед любым манёвром."
+    }
+  },
+  {
+    id: 16, tema: 4, page: 33, difficulty: 'medium',
+    es: {
+      q: "La validez de las señales hechas con el brazo depende de:",
+      opts: ["Solo de que se hagan a tiempo", "Que sean perceptibles por los demás usuarios y se efectúen correctamente", "De la velocidad del vehículo"],
+      correct: 1,
+      exp: "Señales con brazo válidas si: son PERCEPTIBLES por los demás Y se efectúan CORRECTAMENTE. Si se cumple, anulan cualquier indicación óptica que las contradiga."
+    },
+    ru: {
+      q: "Действительность сигналов рукой зависит от:",
+      opts: ["Только от их своевременности", "Чтобы они были заметны другим участникам и выполнены правильно", "От скорости транспортного средства"],
+      correct: 1,
+      exp: "Сигнал рукой действителен, если: ЗАМЕТЕН другим И выполнен ПРАВИЛЬНО. При этом он отменяет любые противоречащие оптические сигналы."
+    }
+  },
+  {
+    id: 17, tema: 4, page: 33, difficulty: 'hard',
+    es: {
+      q: "¿Cuándo deben TERMINAR las advertencias hechas con el brazo?",
+      opts: ["Hasta que finalice la maniobra", "ANTES de iniciar la maniobra", "Justo cuando termine la maniobra"],
+      correct: 1,
+      exp: "TRAMPA. Las luminosas duran HASTA el fin de la maniobra; las señales con BRAZO deben terminar ANTES de iniciar la maniobra."
+    },
+    ru: {
+      q: "Когда должны ЗАКОНЧИТЬСЯ сигналы рукой?",
+      opts: ["Когда завершится манёвр", "ДО начала манёвра", "Сразу после окончания манёвра"],
+      correct: 1,
+      exp: "ЛОВУШКА. Световые сигналы — ДО конца манёвра; сигналы РУКОЙ — должны завершиться ДО начала манёвра."
+    }
+  },
+  {
+    id: 18, tema: 4, page: 34, difficulty: 'medium',
+    es: {
+      q: "¿Qué significa el brazo en posición horizontal con la palma de la mano extendida hacia abajo?",
+      opts: ["Va a girar al lado contrario de la mano que se usa", "Va a girar hacia el lado de la mano que se usa", "Va a frenar"],
+      correct: 1,
+      exp: "Brazo horizontal palma ABAJO = giro hacia el lado de la MANO. Brazo doblado hacia ARRIBA palma extendida = giro hacia el lado CONTRARIO."
+    },
+    ru: {
+      q: "Что означает горизонтальная рука с ладонью вниз?",
+      opts: ["Поворот в противоположную сторону от руки", "Поворот в сторону самой руки", "Намерение тормозить"],
+      correct: 1,
+      exp: "Горизонтальная рука, ладонь ВНИЗ = поворот В СТОРОНУ руки. Согнутая ВВЕРХ ладонь раскрыта = поворот в ПРОТИВОПОЛОЖНУЮ сторону."
+    }
+  },
+  {
+    id: 19, tema: 4, page: 34, difficulty: 'medium',
+    es: {
+      q: "¿Cómo se señala con el brazo la marcha atrás?",
+      opts: ["Brazo extendido horizontalmente con la palma hacia atrás", "Brazo doblado hacia arriba con la palma hacia abajo", "Moviendo el brazo de arriba abajo"],
+      correct: 0,
+      exp: "Marcha atrás con brazo: extendido HORIZONTALMENTE con la palma hacia ATRÁS. Alternativa: usar la luz de marcha atrás del vehículo."
+    },
+    ru: {
+      q: "Как сигнализируется задний ход рукой?",
+      opts: ["Рука горизонтально, ладонь НАЗАД", "Рука согнута вверх, ладонь вниз", "Движение рукой вверх-вниз"],
+      correct: 0,
+      exp: "Задний ход рукой: ГОРИЗОНТАЛЬНО вытянутая, ладонь НАЗАД. Альтернатива: фонарь заднего хода."
+    }
+  },
+  {
+    id: 20, tema: 4, page: 34, difficulty: 'medium',
+    es: {
+      q: "La intención de FRENAR considerablemente se señaliza con:",
+      opts: ["Las luces de frenado reiteradamente, o el brazo moviéndolo de arriba abajo con movimientos cortos y rápidos", "El intermitente derecho", "Las luces de carretera"],
+      correct: 0,
+      exp: "Frenar/inmovilizar = luces de frenado REITERADAMENTE, o brazo moviéndose alternativamente arriba-abajo con movimientos cortos y rápidos."
+    },
+    ru: {
+      q: "Намерение значительно ТОРМОЗИТЬ сигнализируется:",
+      opts: ["Многократно повторяемыми стоп-сигналами или движением руки вверх-вниз короткими быстрыми движениями", "Правым поворотником", "Дальним светом"],
+      correct: 0,
+      exp: "Торможение/остановка = МНОГОКРАТНОЕ нажатие тормоза, или рука вверх-вниз короткими быстрыми движениями."
+    }
+  },
+  {
+    id: 21, tema: 4, page: 35, difficulty: 'easy',
+    es: {
+      q: "El adelantamiento es la maniobra que consiste en:",
+      opts: ["Cambiar de carril en una autopista", "Sobrepasar a uno o varios vehículos en MOVIMIENTO que circulan a velocidad inferior", "Entrar a la circulación desde una vía de servicio"],
+      correct: 1,
+      exp: "Adelantamiento = sobrepasar a vehículos en MOVIMIENTO que circulan a velocidad INFERIOR. Si el vehículo está parado por causas ajenas al tráfico, es REBASAMIENTO, no adelantamiento."
+    },
+    ru: {
+      q: "Обгон — это манёвр, заключающийся в:",
+      opts: ["Смене полосы на автомагистрали", "Опережении одного или нескольких ДВИЖУЩИХСЯ ТС с меньшей скоростью", "Включении в движение со служебной дороги"],
+      correct: 1,
+      exp: "Обгон = опережение ДВИЖУЩИХСЯ ТС, идущих с МЕНЬШЕЙ скоростью. Если ТС стоит по причинам, не связанным с движением, — это объезд (rebasamiento), а не обгон."
+    }
+  },
+  {
+    id: 22, tema: 4, page: 35, difficulty: 'hard',
+    es: {
+      q: "Si el conductor utiliza un carril de aceleración para incorporarse, debe cerciorarse al:",
+      opts: ["Final del carril", "PRINCIPIO del carril de aceleración", "En la mitad del carril"],
+      correct: 1,
+      exp: "Carril de aceleración: cerciorarse al PRINCIPIO de que puede hacerlo sin peligro. Si tiene que detenerse para ceder, lo hará al principio, después usa todo el carril para adaptar la velocidad."
+    },
+    ru: {
+      q: "Если водитель использует полосу разгона для въезда, он должен убедиться в безопасности на:",
+      opts: ["В конце полосы", "В НАЧАЛЕ полосы разгона", "В середине полосы"],
+      correct: 1,
+      exp: "Полоса разгона: убедиться в безопасности В НАЧАЛЕ. Если нужно остановиться, делать это в начале, затем использовать всю длину для адаптации скорости."
+    }
+  },
+  {
+    id: 23, tema: 4, page: 35, difficulty: 'medium',
+    es: {
+      q: "Los conductores tienen obligación de FACILITAR la incorporación, sobre todo, a:",
+      opts: ["Cualquier vehículo desde una vía privada", "Vehículos de transporte colectivo a la salida de paradas señalizadas dentro de poblado", "Solo vehículos de auxilio"],
+      correct: 1,
+      exp: "Obligación especial: facilitar incorporación al transporte colectivo a la salida de paradas señalizadas DENTRO de poblado. Reducir velocidad e incluso detenerse."
+    },
+    ru: {
+      q: "Водители обязаны ОБЛЕГЧАТЬ въезд особенно для:",
+      opts: ["Любого ТС с частной дороги", "Общественного транспорта при выезде с обозначенных остановок в населённом пункте", "Только машин аварийной помощи"],
+      correct: 1,
+      exp: "Особая обязанность: облегчить выезд общественному транспорту с обозначенных остановок В НАСЕЛЁННОМ ПУНКТЕ. Снизить скорость или остановиться."
+    }
+  },
+  {
+    id: 24, tema: 4, page: 36, difficulty: 'easy',
+    es: {
+      q: "Como NORMA GENERAL, ¿por qué lado se efectúa el adelantamiento?",
+      opts: ["Por la derecha", "Por la izquierda", "Por cualquiera, según el tráfico"],
+      correct: 1,
+      exp: "Norma general: adelantamiento por la IZQUIERDA del vehículo a adelantar, sin invadir zonas excluidas o reservadas."
+    },
+    ru: {
+      q: "По какой стороне выполняется обгон КАК ПРАВИЛО?",
+      opts: ["Справа", "Слева", "Любая, по обстановке"],
+      correct: 1,
+      exp: "Общее правило: обгон СЛЕВА от обгоняемого ТС, без захода в запрещённые или зарезервированные зоны."
+    }
+  },
+  {
+    id: 25, tema: 4, page: 36, difficulty: 'medium',
+    es: {
+      q: "¿Cuándo es OBLIGATORIO adelantar por la DERECHA?",
+      opts: ["Siempre que el carril derecho esté libre", "Cuando se adelanta a un tranvía que marcha por la zona central de una vía con circulación en ambos sentidos", "En autopistas con tres carriles"],
+      correct: 1,
+      exp: "Obligatorio adelantar por DERECHA: tranvía por zona CENTRAL de vía con circulación en ambos sentidos; o cuando el adelantado indica claramente cambio dirección a la izquierda o parar."
+    },
+    ru: {
+      q: "Когда ОБЯЗАТЕЛЬНО обгонять СПРАВА?",
+      opts: ["Всегда, когда правая полоса свободна", "Обгон трамвая, идущего по центральной части двусторонней дороги", "На автомагистралях с тремя полосами"],
+      correct: 1,
+      exp: "Обгон СПРАВА обязателен: трамвай в ЦЕНТРАЛЬНОЙ части двусторонней дороги; или когда обгоняемый чётко сигнализирует поворот налево или остановку."
+    }
+  },
+  {
+    id: 26, tema: 4, page: 36, difficulty: 'hard',
+    es: {
+      q: "En vías SATURADAS, NO se considera adelantamiento cuando:",
+      opts: ["Los vehículos ocupan toda la anchura de la calzada y la velocidad de un carril depende del precedente del mismo carril", "Cuando se circula por la izquierda", "Cuando un coche supera a otro de noche"],
+      correct: 0,
+      exp: "Vías saturadas no es adelantamiento si: ocupan toda la anchura Y velocidad depende del precedente del mismo carril. ESTÁ PROHIBIDO cambiar de carril para adelantar en esa situación."
+    },
+    ru: {
+      q: "В НАСЫЩЕННОМ потоке обгоном НЕ считается ситуация, когда:",
+      opts: ["ТС занимают всю ширину проезжей части и скорость в полосе зависит от впереди идущего в той же полосе", "Когда едут слева", "Когда машина обгоняет другую ночью"],
+      correct: 0,
+      exp: "В насыщенном потоке не обгон, если: занята вся ширина И скорость зависит от впереди идущего в той же полосе. ЗАПРЕЩЕНО менять полосу для обгона в такой ситуации."
+    }
+  },
+  {
+    id: 27, tema: 4, page: 37, difficulty: 'medium',
+    es: {
+      q: "En calzadas con DOBLE SENTIDO y TRES CARRILES separados por marcas longitudinales discontinuas, el adelantamiento se efectúa por:",
+      opts: ["El carril derecho", "El carril CENTRAL, siempre que ningún conductor del sentido contrario lo haya ocupado", "El arcén"],
+      correct: 1,
+      exp: "3 carriles 2 sentidos discontinuas: por el carril CENTRAL, siempre que no esté ocupado por conductor del sentido contrario."
+    },
+    ru: {
+      q: "На двусторонней дороге с ТРЕМЯ полосами и прерывистой разметкой обгон выполняется по:",
+      opts: ["Правой полосе", "ЦЕНТРАЛЬНОЙ полосе, при условии, что её не занял водитель встречного направления", "Обочине"],
+      correct: 1,
+      exp: "3 полосы, 2 направления, прерывистая разметка: ЦЕНТРАЛЬНАЯ полоса, если её не занял встречный водитель."
+    }
+  },
+  {
+    id: 28, tema: 4, page: 37, difficulty: 'medium',
+    es: {
+      q: "Si durante el adelantamiento un vehículo más rápido se aproxima por detrás, el conductor que adelanta debe:",
+      opts: ["Acelerar más para perderlo", "Volver a la derecha lo antes posible para dejarle pasar", "Mantenerse en el mismo carril"],
+      correct: 1,
+      exp: "Si un vehículo más rápido se aproxima por detrás, el que adelanta debe volver a la DERECHA lo antes posible para dejarle pasar."
+    },
+    ru: {
+      q: "Если во время обгона сзади приближается более быстрое ТС, обгоняющий должен:",
+      opts: ["Ускориться, чтобы оторваться", "Как можно скорее вернуться ВПРАВО, чтобы пропустить", "Оставаться в той же полосе"],
+      correct: 1,
+      exp: "Если более быстрое ТС приближается сзади, обгоняющий должен как можно скорее вернуться ВПРАВО, чтобы пропустить."
+    }
+  },
+  {
+    id: 29, tema: 4, page: 37, difficulty: 'hard',
+    es: {
+      q: "Antes de realizar un adelantamiento, ¿qué debe COMPROBAR el conductor?",
+      opts: ["Que el conductor a adelantar NO ha indicado su propósito de desplazarse hacia el mismo lado", "Que tiene combustible suficiente", "Que la luz de carretera funciona"],
+      correct: 0,
+      exp: "Comprobación previa: que el conductor a adelantar no haya indicado propósito de desplazarse hacia el mismo lado; en ese caso, deberá respetar su preferencia."
+    },
+    ru: {
+      q: "Что нужно ПРОВЕРИТЬ перед обгоном?",
+      opts: ["Что обгоняемый НЕ сигнализирует движение в ту же сторону", "Что достаточно топлива", "Что работает дальний свет"],
+      correct: 0,
+      exp: "Предварительная проверка: обгоняемый не сигнализирует движение в ту же сторону; иначе нужно уступить ему."
+    }
+  },
+  {
+    id: 30, tema: 4, page: 38, difficulty: 'medium',
+    es: {
+      q: "Las señales ACÚSTICAS para pedir paso al conductor de delante:",
+      opts: ["Están permitidas en cualquier sitio", "Solo están permitidas FUERA de poblado", "Solo están permitidas DENTRO de poblado"],
+      correct: 1,
+      exp: "Acústicas (claxon): solo FUERA de poblado. Ópticas (destellos): tanto DENTRO como FUERA. En poblado nunca claxon (excepto urgencia)."
+    },
+    ru: {
+      q: "ЗВУКОВЫЕ сигналы для запроса проезда у впереди идущего:",
+      opts: ["Разрешены везде", "Только ВНЕ населённого пункта", "Только В населённом пункте"],
+      correct: 1,
+      exp: "Звуковые (сигнал) — только ВНЕ населённого пункта. Световые (моргание) — и ВНЕ, и В населённом пункте. В городе сигнал — никогда (кроме экстренных случаев)."
+    }
+  },
+  {
+    id: 31, tema: 4, page: 38, difficulty: 'medium',
+    es: {
+      q: "El conductor que adelanta debe llevar el vehículo a una velocidad:",
+      opts: ["Igual a la del vehículo a adelantar", "NOTORIAMENTE SUPERIOR, sin sobrepasar el límite máximo permitido", "Cualquiera, mientras complete la maniobra"],
+      correct: 1,
+      exp: "Durante el adelantamiento: velocidad NOTORIAMENTE SUPERIOR a la del adelantado, pero SIN sobrepasar el límite máximo permitido."
+    },
+    ru: {
+      q: "Скорость обгоняющего ТС должна быть:",
+      opts: ["Равной скорости обгоняемого", "ЗАМЕТНО ВЫШЕ, но без превышения лимита", "Любой, лишь бы манёвр завершился"],
+      correct: 1,
+      exp: "Во время обгона: скорость ЗАМЕТНО ВЫШЕ скорости обгоняемого, но БЕЗ превышения максимально разрешённого предела."
+    }
+  },
+  {
+    id: 32, tema: 4, page: 38, difficulty: 'hard',
+    es: {
+      q: "La separación lateral mínima de 1,50 metros se exige FUERA de poblado cuando se adelanta a:",
+      opts: ["Cualquier turismo", "Peatones, animales, vehículos de tracción animal, motocicletas de dos ruedas, vehículos inmovilizados o de auxilio", "Otro coche en autopista"],
+      correct: 1,
+      exp: "1,5 m mínimos fuera poblado: dos ruedas adelanta a otro; cualquier vehículo adelanta a peatones, animales, tracción animal, motos 2 ruedas, inmovilizados, vehículos de auxilio."
+    },
+    ru: {
+      q: "Минимальное боковое расстояние 1,50 м обязательно ВНЕ населённого пункта при обгоне:",
+      opts: ["Любого легкового авто", "Пешеходов, животных, гужевых ТС, мотоциклов, обездвиженных ТС, машин помощи", "Другой машины на автомагистрали"],
+      correct: 1,
+      exp: "1,5 м вне населённого пункта: двухколёсный обгоняет другого; любое ТС обгоняет пешеходов, животных, гужевые ТС, двухколёсные мотоциклы, обездвиженные, машины помощи."
+    }
+  },
+  {
+    id: 33, tema: 4, page: 39, difficulty: 'medium',
+    es: {
+      q: "El conductor que va a ser ADELANTADO tiene la obligación de:",
+      opts: ["Aumentar la velocidad para acabar antes", "PERMITIR Y FACILITAR la maniobra, sin aumentar la velocidad", "Hacerse a un lado y detenerse siempre"],
+      correct: 1,
+      exp: "El adelantado debe PERMITIR Y FACILITAR la maniobra. Está PROHIBIDO aumentar la velocidad o efectuar maniobras que la dificulten."
+    },
+    ru: {
+      q: "Водитель, которого ОБГОНЯЮТ, обязан:",
+      opts: ["Ускориться, чтобы закончить раньше", "ПОЗВОЛИТЬ И ОБЛЕГЧИТЬ манёвр, не увеличивая скорость", "Всегда отъехать в сторону и остановиться"],
+      correct: 1,
+      exp: "Обгоняемый обязан ПОЗВОЛИТЬ и ОБЛЕГЧИТЬ обгон. ЗАПРЕЩЕНО ускоряться или мешать манёвру."
+    }
+  },
+  {
+    id: 34, tema: 4, page: 39, difficulty: 'hard',
+    es: {
+      q: "Los conductores de vehículos PESADOS, GRANDES o con LÍMITE ESPECÍFICO de velocidad deben:",
+      opts: ["Indicar a los que circulan detrás cuando puedan adelantarles, preferiblemente con el brazo o el intermitente derecho", "Bloquear cualquier intento de adelantamiento", "Reducir siempre la velocidad"],
+      correct: 0,
+      exp: "Vehículos pesados/grandes/límite específico: indican cuando se puede adelantar, preferiblemente con BRAZO (extendido horizontal, dorso atrás), o INTERMITENTE DERECHO si no es conveniente."
+    },
+    ru: {
+      q: "Водители ТЯЖЁЛЫХ, БОЛЬШИХ ТС или со СПЕЦИАЛЬНЫМ лимитом скорости должны:",
+      opts: ["Сигнализировать едущим сзади, когда можно обгонять, предпочтительно рукой или правым поворотником", "Блокировать любые попытки обгона", "Всегда снижать скорость"],
+      correct: 0,
+      exp: "Тяжёлые/большие/со спецлимитом ТС сигнализируют, когда можно обгонять — предпочтительно РУКОЙ (горизонтально, тыльной стороной назад) или ПРАВЫМ поворотником."
+    }
+  },
+  {
+    id: 35, tema: 4, page: 39, difficulty: 'medium',
+    es: {
+      q: "Está prohibido adelantar:",
+      opts: ["Cuando la visibilidad disponible no es suficiente, salvo si los dos sentidos están claramente delimitados y se hace sin invadir el contrario", "Solo de noche", "Solo si llueve"],
+      correct: 0,
+      exp: "Prohibido adelantar sin visibilidad suficiente, salvo si los dos sentidos están delimitados y se puede hacer sin invadir el contrario. En particular: curvas y rasantes con visibilidad reducida."
+    },
+    ru: {
+      q: "Обгон запрещён:",
+      opts: ["При недостаточной видимости, кроме случаев, когда направления чётко разграничены и не нужно выезжать на встречку", "Только ночью", "Только в дождь"],
+      correct: 0,
+      exp: "Обгон запрещён при недостаточной видимости, кроме случаев чёткого разделения направлений без выезда на встречку. Особенно: на поворотах и подъёмах с плохой видимостью."
+    }
+  },
+  {
+    id: 36, tema: 4, page: 40, difficulty: 'hard',
+    es: {
+      q: "¿En cuál de los siguientes casos SE PUEDE adelantar en una INTERSECCIÓN?",
+      opts: ["Cuando se trate de una GLORIETA", "En todas las intersecciones está permitido", "Nunca, está siempre prohibido"],
+      correct: 0,
+      exp: "Prohibido adelantar en intersecciones SALVO: glorieta, adelantamiento por derecha, calzada con preferencia con señal expresa, vehículos de DOS RUEDAS."
+    },
+    ru: {
+      q: "В каком из этих случаев МОЖНО обгонять на ПЕРЕКРЁСТКЕ?",
+      opts: ["В случае КРУГОВОГО движения (glorieta)", "Разрешено на всех перекрёстках", "Никогда, всегда запрещено"],
+      correct: 0,
+      exp: "Обгон на перекрёстке запрещён, КРОМЕ: круговое движение, обгон справа, дорога с приоритетом и явный знак, ДВУХКОЛЁСНЫЕ ТС."
+    }
+  },
+  {
+    id: 37, tema: 4, page: 40, difficulty: 'hard',
+    es: {
+      q: "En los PASOS PARA PEATONES señalizados, ¿se puede adelantar?",
+      opts: ["Sí, siempre", "Solo si se realiza a una velocidad TAN REDUCIDA que permita detenerse a tiempo si surge peligro de atropello", "Nunca, bajo ningún concepto"],
+      correct: 1,
+      exp: "En pasos para peatones señalizados se permite adelantar a vehículos cuando se hace a velocidad TAN reducida que permite detenerse a tiempo si surge peligro de atropello."
+    },
+    ru: {
+      q: "На обозначенных ПЕШЕХОДНЫХ переходах можно ли обгонять?",
+      opts: ["Да, всегда", "Только на скорости НАСТОЛЬКО НИЗКОЙ, чтобы успеть остановиться при угрозе наезда", "Никогда, ни при каких обстоятельствах"],
+      correct: 1,
+      exp: "На обозначенных переходах обгон разрешён, только если скорость НАСТОЛЬКО мала, что позволяет вовремя остановиться при угрозе наезда."
+    }
+  },
+  {
+    id: 38, tema: 4, page: 40, difficulty: 'hard',
+    es: {
+      q: "En túneles, pasos inferiores y vías con señal 'Túnel', ¿está prohibido adelantar?",
+      opts: ["Sí, siempre", "Solo si el vehículo dispone de UN SOLO CARRIL para su sentido; con más de un carril SÍ se puede sin invadir el contrario", "Nunca, está permitido"],
+      correct: 1,
+      exp: "Prohibido en túneles si solo hay UN carril por sentido. Con MÁS de un carril mismo sentido SÍ se puede adelantar siempre que no se invada el sentido contrario."
+    },
+    ru: {
+      q: "В тоннелях, подземных переходах и под знаком 'Tunel' обгон запрещён?",
+      opts: ["Да, всегда", "Только если в направлении ОДНА полоса; при наличии нескольких полос обгон РАЗРЕШЁН без выезда на встречку", "Никогда, разрешено"],
+      correct: 1,
+      exp: "В тоннелях запрещён, если в направлении ОДНА полоса. При БОЛЕЕ одной полосы в направлении обгон РАЗРЕШЁН без выезда на встречку."
+    }
+  },
+  {
+    id: 39, tema: 4, page: 41, difficulty: 'medium',
+    es: {
+      q: "Si el cambio de dirección es A LA IZQUIERDA y NO HAY visibilidad suficiente:",
+      opts: ["Se podrá realizar con precaución", "Será necesario ABSTENERSE de realizar la maniobra", "Se realizará dando marcha atrás"],
+      correct: 1,
+      exp: "Cambio de dirección a la izquierda sin visibilidad suficiente: ABSTENERSE de realizar la maniobra. La seguridad es prioritaria."
+    },
+    ru: {
+      q: "Если поворот НАЛЕВО и НЕТ достаточной видимости:",
+      opts: ["Можно выполнять с осторожностью", "Необходимо ВОЗДЕРЖАТЬСЯ от манёвра", "Выполнить задним ходом"],
+      correct: 1,
+      exp: "Поворот налево без достаточной видимости: ВОЗДЕРЖАТЬСЯ от манёвра. Безопасность важнее."
+    }
+  },
+  {
+    id: 40, tema: 4, page: 41, difficulty: 'easy',
+    es: {
+      q: "Como norma general, si el cambio de dirección es A LA DERECHA, el conductor:",
+      opts: ["Se acercará al borde DERECHO de la calzada", "Se situará en el centro", "Pondrá el intermitente izquierdo"],
+      correct: 0,
+      exp: "Cambio derecha: acercarse todo lo posible al borde DERECHO de la calzada."
+    },
+    ru: {
+      q: "При повороте НАПРАВО водитель должен:",
+      opts: ["Приблизиться к ПРАВОМУ краю проезжей части", "Встать в центр", "Включить левый поворотник"],
+      correct: 0,
+      exp: "Поворот направо: максимально приблизиться к ПРАВОМУ краю проезжей части."
+    }
+  },
+  {
+    id: 41, tema: 4, page: 41, difficulty: 'hard',
+    es: {
+      q: "Si la vía está acondicionada con una RAQUETA para realizar un giro:",
+      opts: ["Es opcional usarla", "Es OBLIGATORIO emplearla, aun cuando no exista señal que lo indique", "Solo es obligatoria si hay señal"],
+      correct: 1,
+      exp: "Si existe RAQUETA u otro elemento similar: OBLIGATORIO emplearla para el giro, aunque no haya señal que lo indique."
+    },
+    ru: {
+      q: "Если на дороге обустроен РАЗВОРОТНЫЙ КАРМАН (raqueta):",
+      opts: ["Использование необязательно", "ОБЯЗАТЕЛЬНО его использовать, даже без указывающего знака", "Обязателен только при наличии знака"],
+      correct: 1,
+      exp: "Если есть РАЗВОРОТНЫЙ КАРМАН или подобный элемент: ОБЯЗАТЕЛЬНО им пользоваться, даже без указателя."
+    }
+  },
+  {
+    id: 42, tema: 4, page: 42, difficulty: 'medium',
+    es: {
+      q: "En vías de doble sentido con TRES carriles separados por líneas discontinuas, para girar a la IZQUIERDA el conductor:",
+      opts: ["Se coloca en el carril derecho", "Se coloca en el carril CENTRAL, asegurándose previamente de que está libre", "Toma el arcén"],
+      correct: 1,
+      exp: "3 carriles doble sentido líneas discontinuas: colocarse en el carril CENTRAL, asegurándose primero de que está libre."
+    },
+    ru: {
+      q: "На двусторонней дороге с ТРЕМЯ полосами и прерывистой разметкой для поворота НАЛЕВО:",
+      opts: ["Встать в правую полосу", "Встать в ЦЕНТРАЛЬНУЮ полосу, предварительно убедившись, что она свободна", "Использовать обочину"],
+      correct: 1,
+      exp: "3 полосы, двустороннее, прерывистая разметка: встать в ЦЕНТРАЛЬНУЮ полосу, убедившись, что она свободна."
+    }
+  },
+  {
+    id: 43, tema: 4, page: 42, difficulty: 'medium',
+    es: {
+      q: "Al GIRAR a la izquierda, los conductores deben dejar el centro de la intersección:",
+      opts: ["A su DERECHA", "A su IZQUIERDA, salvo que esté acondicionada o señalizada para dejarlo a la derecha", "En cualquier lado"],
+      correct: 1,
+      exp: "Norma general: dejar el centro de la intersección a la IZQUIERDA del conductor. Salvo señalización o acondicionamiento que indique dejarlo a la derecha."
+    },
+    ru: {
+      q: "При повороте налево центр перекрёстка должен оставаться:",
+      opts: ["СПРАВА от водителя", "СЛЕВА, если только разметка/обустройство не предписывают иначе", "Без разницы"],
+      correct: 1,
+      exp: "Общее правило: центр перекрёстка оставлять СЛЕВА от водителя. Кроме случаев со специальной разметкой/обустройством для правого варианта."
+    }
+  },
+  {
+    id: 44, tema: 4, page: 42, difficulty: 'hard',
+    es: {
+      q: "La maniobra de CAMBIO DE SENTIDO debe realizarse:",
+      opts: ["Utilizando la marcha atrás siempre", "En UN SOLO GIRO, sin marcha atrás, ocupando la vía el menor tiempo posible", "Como mínimo en tres giros"],
+      correct: 1,
+      exp: "Cambio de sentido: en UN SOLO GIRO, sin marcha atrás, ocupando la vía el menor tiempo posible. No deben utilizarse los arcenes. Si no es posible, abstenerse."
+    },
+    ru: {
+      q: "Манёвр РАЗВОРОТА должен выполняться:",
+      opts: ["Всегда с задним ходом", "ОДНИМ движением, без заднего хода, занимая дорогу минимум времени", "Минимум в три приёма"],
+      correct: 1,
+      exp: "Разворот: ОДНИМ движением, без заднего хода, занимая дорогу минимум времени. Обочина не используется. Если невозможно — воздержаться."
+    }
+  },
+  {
+    id: 45, tema: 4, page: 43, difficulty: 'hard',
+    es: {
+      q: "Está PROHIBIDO el cambio de sentido en:",
+      opts: ["Pasos a nivel, túneles, autopistas/autovías y calzadas de sentido único", "Solo en glorietas", "Solo de noche"],
+      correct: 0,
+      exp: "Prohibido cambio sentido: situaciones sin comprobar peligro, pasos a nivel, túneles/señal Túnel, autopistas/autovías (salvo zonas habilitadas), calzadas/sentido único, tramos prohibido adelantar."
+    },
+    ru: {
+      q: "РАЗВОРОТ ЗАПРЕЩЁН:",
+      opts: ["На переездах, в тоннелях, на автомагистралях/автодорогах и улицах с одностороннем движении", "Только на круговых", "Только ночью"],
+      correct: 0,
+      exp: "Разворот запрещён: при невозможности убедиться в безопасности, на переездах, в тоннелях/под знаком 'Tunel', на автомагистралях/автодорогах (кроме разрешённых мест), на улицах с одностороннем движении, в зонах запрета обгона."
+    }
+  },
+  {
+    id: 46, tema: 4, page: 43, difficulty: 'medium',
+    es: {
+      q: "La marcha atrás como NORMA GENERAL:",
+      opts: ["Está permitida en cualquier vía", "Está PROHIBIDO circular hacia atrás en cualquier vía", "Solo se permite en autopistas"],
+      correct: 1,
+      exp: "Norma general: PROHIBIDO circular hacia atrás en cualquier vía. Solo se permite con recorrido mínimo en casos excepcionales."
+    },
+    ru: {
+      q: "Задний ход КАК ПРАВИЛО:",
+      opts: ["Разрешён на любой дороге", "ЗАПРЕЩЁН на любой дороге", "Разрешён только на автомагистралях"],
+      correct: 1,
+      exp: "Общее правило: ЗАПРЕЩЕНО движение задним ходом на любой дороге. Только минимальное расстояние в исключительных случаях."
+    }
+  },
+  {
+    id: 47, tema: 4, page: 43, difficulty: 'hard',
+    es: {
+      q: "Cuando la marcha atrás se realiza como complementaria de parada/estacionamiento/incorporación, el recorrido NO podrá ser superior a:",
+      opts: ["5 metros", "15 metros", "50 metros"],
+      correct: 1,
+      exp: "Marcha atrás complementaria: máximo 15 METROS y SIN invadir cruce de vías. Si la vía no permite ir adelante ni cambiar dirección/sentido (calle cortada estrecha), puede ser superior."
+    },
+    ru: {
+      q: "Задний ход как дополнительный манёвр для парковки/въезда не должен превышать:",
+      opts: ["5 метров", "15 метров", "50 метров"],
+      correct: 1,
+      exp: "Дополнительный задний ход: максимум 15 МЕТРОВ и БЕЗ выезда на пересечение. Если узкая тупиковая улица не позволяет иначе — можно больше."
+    }
+  },
+  {
+    id: 48, tema: 4, page: 44, difficulty: 'easy',
+    es: {
+      q: "En autopistas y autovías, la marcha atrás está:",
+      opts: ["Permitida en algunos casos", "TERMINANTEMENTE PROHIBIDA bajo ningún concepto", "Permitida solo de día"],
+      correct: 1,
+      exp: "Autopistas/autovías: marcha atrás TERMINANTEMENTE PROHIBIDA. Bajo ningún concepto se puede realizar."
+    },
+    ru: {
+      q: "На автомагистралях и автодорогах задний ход:",
+      opts: ["Разрешён в некоторых случаях", "КАТЕГОРИЧЕСКИ ЗАПРЕЩЁН ни при каких обстоятельствах", "Разрешён только днём"],
+      correct: 1,
+      exp: "Автомагистрали/автодороги: задний ход КАТЕГОРИЧЕСКИ ЗАПРЕЩЁН. Ни при каких обстоятельствах."
+    }
+  },
+  {
+    id: 49, tema: 4, page: 44, difficulty: 'medium',
+    es: {
+      q: "Durante la marcha atrás, el conductor DETENDRÁ el vehículo si:",
+      opts: ["Se acerca otro vehículo, persona o animal, o si oye toques de claxon cortos y frecuentes", "Solo si se queda sin combustible", "Solo si llueve"],
+      correct: 0,
+      exp: "Detener inmediatamente la marcha atrás si: oye claxon cortos y frecuentes, se acerca vehículo/persona/animal, o tan pronto lo exija la seguridad."
+    },
+    ru: {
+      q: "Во время заднего хода водитель ОСТАНОВИТСЯ если:",
+      opts: ["Приближается другое ТС, человек или животное, или слышны короткие и частые сигналы клаксона", "Только при окончании топлива", "Только при дожде"],
+      correct: 0,
+      exp: "Немедленно остановить задний ход при: коротких частых сигналах клаксона, приближении ТС/человека/животного, либо когда безопасность того требует."
+    }
+  },
+  {
+    id: 50, tema: 4, page: 44, difficulty: 'medium',
+    es: {
+      q: "La INMOVILIZACIÓN por detención puede ser por:",
+      opts: ["Únicamente por accidente", "EMERGENCIA, NECESIDADES DE LA CIRCULACIÓN o cumplir un PRECEPTO REGLAMENTARIO", "Solo cuando lo decida el conductor"],
+      correct: 1,
+      exp: "Inmovilización por: emergencia (accidente, malestar, avería, caída de carga), necesidades de circulación (atasco), o cumplir precepto reglamentario (semáforo, agente de tráfico)."
+    },
+    ru: {
+      q: "ИММОБИЛИЗАЦИЯ при остановке возможна по причине:",
+      opts: ["Только из-за аварии", "АВАРИЙНОЙ СИТУАЦИИ, ПОТРЕБНОСТЕЙ ДВИЖЕНИЯ или выполнения ПРЕДПИСАНИЯ", "Только по решению водителя"],
+      correct: 1,
+      exp: "Иммобилизация по причине: аварии (ДТП, недомогание, поломка, падение груза), потребностей движения (пробка), или выполнения предписания (светофор, инспектор)."
+    }
+  },
+  {
+    id: 51, tema: 4, page: 45, difficulty: 'medium',
+    es: {
+      q: "¿Quién debe ponerse CHALECO REFLECTANTE antes de salir del vehículo en una vía interurbana si ocupa la calzada o el arcén?",
+      opts: ["Solo conductores de motocicletas", "Conductores de turismos, mixtos, autobuses, vehículos de mercancías y conjuntos no especiales", "Solo si es de noche"],
+      correct: 1,
+      exp: "Chaleco reflectante de alta visibilidad obligatorio: turismos/mixtos, autobuses, transporte mercancías, conjuntos no especiales. Antes de salir del vehículo en vía interurbana al ocupar calzada/arcén."
+    },
+    ru: {
+      q: "Кто должен надеть СВЕТООТРАЖАЮЩИЙ ЖИЛЕТ перед выходом из ТС на загородной дороге?",
+      opts: ["Только мотоциклисты", "Водители легковых, смешанных, автобусов, грузовых и неспециальных составов", "Только ночью"],
+      correct: 1,
+      exp: "Светоотражающий жилет высокой видимости обязателен: легковые/смешанные, автобусы, грузовые, неспециальные составы. Перед выходом на загородной дороге на проезжую часть/обочину."
+    }
+  },
+  {
+    id: 52, tema: 4, page: 45, difficulty: 'easy',
+    es: {
+      q: "La PARADA es la inmovilización del vehículo:",
+      opts: ["Por tiempo INFERIOR a dos minutos, SIN que el conductor pueda abandonarlo", "Por más de dos minutos", "En la que el conductor puede irse"],
+      correct: 0,
+      exp: "PARADA: tiempo INFERIOR a 2 minutos, conductor permanece al volante o muy cerca, NO puede abandonar el vehículo."
+    },
+    ru: {
+      q: "ОСТАНОВКА — это иммобилизация ТС:",
+      opts: ["Менее 2 минут, БЕЗ возможности водителю покинуть ТС", "Более 2 минут", "При которой водитель может уйти"],
+      correct: 0,
+      exp: "ОСТАНОВКА: МЕНЕЕ 2 минут, водитель за рулём или рядом, НЕ может покинуть ТС."
+    }
+  },
+  {
+    id: 53, tema: 4, page: 45, difficulty: 'hard',
+    es: {
+      q: "¿Cuál es la diferencia clave entre PARADA y ESTACIONAMIENTO?",
+      opts: ["La velocidad antes de parar", "En el estacionamiento el conductor PUEDE abandonar el vehículo y NO tiene limitación de tiempo (salvo zona limitada)", "Estacionamiento es siempre en autopista"],
+      correct: 1,
+      exp: "ESTACIONAMIENTO: conductor PUEDE abandonar; SIN limitación tiempo (salvo zona limitada). PARADA: <2 min, conductor presente. TRAMPA: si conductor abandona = estacionamiento, aunque dure <2 min."
+    },
+    ru: {
+      q: "В чём ключевое отличие ОСТАНОВКИ от СТОЯНКИ?",
+      opts: ["Скорость до остановки", "На СТОЯНКЕ водитель МОЖЕТ покинуть ТС; нет ограничения по времени (кроме зон с лимитом)", "Стоянка всегда на автомагистрали"],
+      correct: 1,
+      exp: "СТОЯНКА: водитель МОЖЕТ покинуть; БЕЗ ограничения времени (кроме зон с лимитом). ОСТАНОВКА: <2 мин, водитель присутствует. ЛОВУШКА: если водитель покинул = стоянка, даже если <2 мин."
+    }
+  },
+  {
+    id: 54, tema: 4, page: 46, difficulty: 'medium',
+    es: {
+      q: "En vías INTERURBANAS, las paradas y estacionamientos deben realizarse:",
+      opts: ["En la calzada izquierda", "En el LADO DERECHO de la vía, FUERA de la calzada, dejando libre la parte transitable del arcén", "En el centro de la calzada"],
+      correct: 1,
+      exp: "Vías interurbanas: lado DERECHO (sea único o doble sentido), FUERA de la calzada, dejando libre la parte transitable del arcén."
+    },
+    ru: {
+      q: "На ЗАГОРОДНЫХ дорогах остановка и стоянка должны быть:",
+      opts: ["В левой части проезжей части", "На ПРАВОЙ стороне дороги, ВНЕ проезжей части, оставляя свободной проезжую часть обочины", "В центре проезжей части"],
+      correct: 1,
+      exp: "Загородные дороги: ПРАВАЯ сторона (одно- или двусторонняя), ВНЕ проезжей части, оставляя свободной проезжую часть обочины."
+    }
+  },
+  {
+    id: 55, tema: 4, page: 46, difficulty: 'hard',
+    es: {
+      q: "Al ESTACIONAR en pendiente ASCENDENTE con caja de cambios manual, hay que dejar colocada:",
+      opts: ["La marcha atrás", "La PRIMERA velocidad", "El punto muerto"],
+      correct: 1,
+      exp: "Pendiente ASCENDENTE: PRIMERA velocidad. Pendiente DESCENDENTE: marcha ATRÁS. Automático: posición de estacionamiento (P)."
+    },
+    ru: {
+      q: "При парковке на ПОДЪЁМЕ с механической КПП следует включить:",
+      opts: ["Заднюю передачу", "ПЕРВУЮ передачу", "Нейтраль"],
+      correct: 1,
+      exp: "ПОДЪЁМ: ПЕРВАЯ передача. СПУСК: ЗАДНЯЯ передача. Автомат: режим парковки (P)."
+    }
+  },
+  {
+    id: 56, tema: 4, page: 46, difficulty: 'hard',
+    es: {
+      q: "Al apoyar la rueda directriz en el bordillo, en pendiente DESCENDENTE se inclina:",
+      opts: ["Hacia el centro de la calzada", "Hacia FUERA (hacia el bordillo)", "En cualquier dirección"],
+      correct: 1,
+      exp: "Apoyo de rueda directriz en bordillo: ASCENDENTE → hacia el centro de la calzada. DESCENDENTE → hacia FUERA (hacia el bordillo). Así si se mueve, queda atrapado por el bordillo."
+    },
+    ru: {
+      q: "При упоре ведущего колеса в бордюр на СПУСКЕ колесо поворачивается:",
+      opts: ["К центру проезжей части", "НАРУЖУ (к бордюру)", "В любую сторону"],
+      correct: 1,
+      exp: "Упор ведущего колеса в бордюр: ПОДЪЁМ → к центру проезжей части. СПУСК → НАРУЖУ (к бордюру). Тогда при сдвиге машина упрётся в бордюр."
+    }
+  },
+  {
+    id: 57, tema: 4, page: 47, difficulty: 'hard',
+    es: {
+      q: "Se considera parada o estacionamiento PELIGROSO cuando la distancia entre el vehículo y el borde opuesto de la calzada es:",
+      opts: ["INFERIOR a 3 metros, o no permite el paso de otros vehículos", "Inferior a 5 metros", "Inferior a 1 metro"],
+      correct: 0,
+      exp: "Peligroso si distancia al borde opuesto/marca de prohibición es < 3 METROS, o en cualquier caso si no permite el paso de otros vehículos."
+    },
+    ru: {
+      q: "Опасной остановкой/стоянкой считается, когда расстояние до противоположного края дороги:",
+      opts: ["МЕНЕЕ 3 метров, либо не пропускает других", "Менее 5 метров", "Менее 1 метра"],
+      correct: 0,
+      exp: "Опасно, если расстояние до противоположного края/линии запрета пересечения МЕНЕЕ 3 МЕТРОВ, либо в любом случае не позволяет проезд другим."
+    }
+  },
+  {
+    id: 58, tema: 4, page: 47, difficulty: 'medium',
+    es: {
+      q: "¿Está permitido ESTACIONAR en doble fila SIN conductor?",
+      opts: ["Sí, siempre", "NO, se considera estacionamiento peligroso", "Solo en zona urbana"],
+      correct: 1,
+      exp: "Doble fila SIN conductor: estacionamiento peligroso, PROHIBIDO. La PARADA en doble fila solo se permite si no hay espacio libre y no obstaculiza."
+    },
+    ru: {
+      q: "Разрешена ли СТОЯНКА во втором ряду БЕЗ водителя?",
+      opts: ["Да, всегда", "НЕТ, считается опасной стоянкой", "Только в городе"],
+      correct: 1,
+      exp: "Второй ряд БЕЗ водителя: опасная стоянка, ЗАПРЕЩЕНО. ОСТАНОВКА во втором ряду разрешена, только если нет свободного места и не мешает."
+    }
+  },
+  {
+    id: 59, tema: 4, page: 47, difficulty: 'medium',
+    es: {
+      q: "Se considera estacionamiento PELIGROSO cuando se obstaculice:",
+      opts: ["A personas o animales el uso normal del paso de salida o acceso a un inmueble", "Cualquier vía rural", "Solo intersecciones"],
+      correct: 0,
+      exp: "Peligroso si obstaculiza: incorporación a otro vehículo, paso salida/acceso de personas/animales a inmueble, vado señalizado, pasos rebajados para disminuidos físicos."
+    },
+    ru: {
+      q: "Опасной стоянкой считается случай, когда мешают:",
+      opts: ["Людям или животным нормально пользоваться въездом/выездом из здания", "На любой сельской дороге", "Только на перекрёстках"],
+      correct: 0,
+      exp: "Опасно при создании препятствий: въезду другого ТС, входу/выходу людей/животных к зданию, обозначенному въезду (vado), пониженным переходам для инвалидов."
+    }
+  },
+  {
+    id: 60, tema: 4, page: 48, difficulty: 'easy',
+    es: {
+      q: "Está prohibido PARAR Y ESTACIONAR en:",
+      opts: ["Curvas y cambios de rasante con visibilidad reducida y sus proximidades", "Solo en vías rurales", "Solo de noche"],
+      correct: 0,
+      exp: "Prohibido parar/estacionar: curvas/cambios rasante visibilidad reducida, túneles, pasos a nivel/ciclistas/peatones, carriles reservados, intersecciones (si dificulta), raíles de tranvías, autopistas/autovías (salvo zonas habilitadas), carriles bus, zonas de discapacitados."
+    },
+    ru: {
+      q: "Запрещено ОСТАНАВЛИВАТЬСЯ И СТОЯТЬ:",
+      opts: ["На поворотах и подъёмах с плохой видимостью и в их окрестностях", "Только на сельских дорогах", "Только ночью"],
+      correct: 0,
+      exp: "Запрещено и остановка, и стоянка: на поворотах/подъёмах с плохой видимостью, в тоннелях, на переездах/велоп. переходах/пеш. переходах, на резервных полосах, на перекрёстках (если мешает), у трамвайных путей, на автомагистралях/автодорогах (кроме разрешённых зон), на полосах автобусов, в зонах для инвалидов."
+    }
+  },
+  {
+    id: 61, tema: 4, page: 48, difficulty: 'medium',
+    es: {
+      q: "¿Está permitido PARAR en zonas señalizadas para uso exclusivo de personas con DISCAPACIDAD?",
+      opts: ["Sí, brevemente", "NO, está prohibido parar y estacionar", "Solo si se deja la luz de emergencia"],
+      correct: 1,
+      exp: "Zonas señalizadas para discapacitados: PROHIBIDO parar Y estacionar (no solo estacionar)."
+    },
+    ru: {
+      q: "Разрешена ли остановка в зонах для людей с ИНВАЛИДНОСТЬЮ?",
+      opts: ["Да, кратко", "НЕТ, запрещены и остановка, и стоянка", "Только с аварийкой"],
+      correct: 1,
+      exp: "Зоны для инвалидов: ЗАПРЕЩЕНО и остановка, и стоянка (не только стоянка)."
+    }
+  },
+  {
+    id: 62, tema: 4, page: 48, difficulty: 'hard',
+    es: {
+      q: "Está prohibido SOLO ESTACIONAR (la parada SÍ se permite) en:",
+      opts: ["Aceras, paseos y demás zonas destinadas al paso de peatones", "Curvas con visibilidad reducida", "Pasos a nivel"],
+      correct: 0,
+      exp: "Solo prohibido ESTACIONAR (no parar): habilitados con limitación horaria sin título, zonas de carga/descarga, aceras y paseos, delante de vados, doble fila."
+    },
+    ru: {
+      q: "Запрещена ТОЛЬКО СТОЯНКА (остановка разрешена):",
+      opts: ["На тротуарах, пешеходных дорожках и других зонах для пешеходов", "На поворотах с плохой видимостью", "На переездах"],
+      correct: 0,
+      exp: "Запрещена только СТОЯНКА (но не остановка): зоны с ограничением времени без разрешения, зоны загрузки/разгрузки, тротуары и аллеи, перед въездами (vado), второй ряд."
+    }
+  },
+  {
+    id: 63, tema: 4, page: 48, difficulty: 'medium',
+    es: {
+      q: "Estacionar DELANTE de un VADO señalizado correctamente:",
+      opts: ["Está permitido brevemente", "Está PROHIBIDO estacionar", "Es obligatorio para los residentes"],
+      correct: 1,
+      exp: "Vado señalizado correctamente: PROHIBIDO ESTACIONAR delante. La parada momentánea sí se puede permitir si no obstaculiza."
+    },
+    ru: {
+      q: "Парковка ПЕРЕД обозначенным ВЪЕЗДОМ (vado):",
+      opts: ["Разрешена ненадолго", "СТОЯНКА ЗАПРЕЩЕНА", "Обязательна для жителей"],
+      correct: 1,
+      exp: "Обозначенный въезд: ЗАПРЕЩЕНА СТОЯНКА перед ним. Кратковременная остановка возможна, если не мешает."
+    }
+  },
+  {
+    id: 64, tema: 5, page: 49, difficulty: 'easy',
+    es: {
+      q: "El conductor que tenga que CEDER el paso a otro usuario:",
+      opts: ["Debe acelerar para evitarlo", "Debe mostrar con antelación, mediante reducción paulatina de la velocidad, que efectivamente va a cederlo", "Solo debe encender los intermitentes"],
+      correct: 1,
+      exp: "Cesión de paso: mostrar con antelación, por la forma de circular y especialmente por la REDUCCIÓN PAULATINA de la velocidad, que va a cederlo."
+    },
+    ru: {
+      q: "Водитель, обязанный УСТУПИТЬ дорогу:",
+      opts: ["Должен ускориться, чтобы избежать этого", "Заранее показать своим движением, особенно ПОСТЕПЕННЫМ снижением скорости, что действительно уступает", "Должен только включить поворотник"],
+      correct: 1,
+      exp: "Уступка дороги: заранее показать манерой движения, особенно ПОСТЕПЕННЫМ снижением скорости, что уступка состоится."
+    }
+  },
+  {
+    id: 65, tema: 5, page: 49, difficulty: 'medium',
+    es: {
+      q: "En una intersección SIN señalizar, el conductor debe ceder el paso a:",
+      opts: ["Los vehículos que se aproximan por su izquierda", "Los vehículos (incluidos tracción animal y bicicletas) que se aproximen por su DERECHA", "Solo los vehículos más grandes"],
+      correct: 1,
+      exp: "Intersección sin señalizar: ceder el paso a vehículos por la DERECHA, incluidos tracción animal y bicicletas, aunque sea por vía estrecha, peor estado o menos importante."
+    },
+    ru: {
+      q: "На НЕРЕГУЛИРУЕМОМ перекрёстке водитель должен уступить:",
+      opts: ["ТС, приближающимся слева", "ТС (включая гужевые и велосипеды) приближающимся СПРАВА", "Только более крупным ТС"],
+      correct: 1,
+      exp: "Нерегулируемый перекрёсток: уступить ТС СПРАВА, включая гужевые и велосипеды, даже если их дорога уже, хуже или менее важна."
+    }
+  },
+  {
+    id: 66, tema: 5, page: 49, difficulty: 'medium',
+    es: {
+      q: "En las GLORIETAS, ¿quién tiene PRIORIDAD de paso?",
+      opts: ["Los que pretendan acceder a ella", "Los que se hallen DENTRO de la vía circular sobre los que pretendan acceder", "Los más grandes"],
+      correct: 1,
+      exp: "Glorietas: prioridad para los que se hallan DENTRO de la vía circular sobre los que pretenden acceder. Es una EXCEPCIÓN a la regla de la derecha."
+    },
+    ru: {
+      q: "На КРУГОВЫХ перекрёстках кто имеет ПРИОРИТЕТ?",
+      opts: ["Те, кто хочет въехать", "Те, кто УЖЕ движется по круговой полосе, перед желающими въехать", "Более крупные ТС"],
+      correct: 1,
+      exp: "Круговое движение: приоритет у ТС УЖЕ В круге перед желающими въехать. ИСКЛЮЧЕНИЕ из правила правой руки."
+    }
+  },
+  {
+    id: 67, tema: 5, page: 49, difficulty: 'hard',
+    es: {
+      q: "En una intersección sin señalizar, entre una vía PAVIMENTADA y otra SIN PAVIMENTAR, la prioridad la tiene:",
+      opts: ["Quien viene de la sin pavimentar", "Quien circula por la vía PAVIMENTADA", "Quien venga por la derecha siempre"],
+      correct: 1,
+      exp: "Excepción a la regla de la derecha: la PAVIMENTADA tiene preferencia sobre la sin pavimentar. Otras excepciones: vehículos sobre raíles, glorietas, autopistas/autovías sobre los que acceden."
+    },
+    ru: {
+      q: "На нерегулируемом перекрёстке между ДОРОГОЙ С ПОКРЫТИЕМ и БЕЗ ПОКРЫТИЯ приоритет имеет:",
+      opts: ["Едущий с непокрытой дороги", "Едущий по ДОРОГЕ С ПОКРЫТИЕМ", "Всегда тот, кто справа"],
+      correct: 1,
+      exp: "Исключение из правила правой руки: ДОРОГА С ПОКРЫТИЕМ имеет приоритет над непокрытой. Другие исключения: ТС на рельсах, круговое движение, автомагистрали/автодороги перед въезжающими."
+    }
+  },
+  {
+    id: 68, tema: 5, page: 49, difficulty: 'hard',
+    es: {
+      q: "Si es PREVISIBLE que el vehículo pueda quedar detenido obstruyendo la circulación transversal:",
+      opts: ["Penetrar igualmente, ya que tiene prioridad", "NO penetrar en la intersección, paso peatones o paso ciclistas, AUNQUE TENGA PRIORIDAD", "Solo evitar pasos peatones"],
+      correct: 1,
+      exp: "Si es previsible quedar obstruyendo, NO penetrar - aunque tenga prioridad - en intersección, paso peatones o paso ciclistas. Esperar fuera de ellos."
+    },
+    ru: {
+      q: "Если ПРЕДВИДИТСЯ, что ТС может застрять, перекрывая поперечное движение:",
+      opts: ["Всё равно ехать, ведь приоритет", "НЕ въезжать на перекрёсток, пеш. переход или вел. переход, ДАЖЕ ИМЕЯ ПРИОРИТЕТ", "Избегать только пеш. переходов"],
+      correct: 1,
+      exp: "Если предвидится перекрытие, НЕ въезжать — даже с приоритетом — на перекрёсток, пеш. переход или вел. переход. Ждать перед ними."
+    }
+  },
+  {
+    id: 69, tema: 5, page: 50, difficulty: 'medium',
+    es: {
+      q: "En una glorieta con MÁS DE UN CARRIL, ¿por dónde se circula normalmente?",
+      opts: ["Por el carril izquierdo", "Por el de la DERECHA, pudiendo usar los demás si las circunstancias del tráfico lo exigen", "Por cualquiera, sin restricción"],
+      correct: 1,
+      exp: "Glorietas con más de un carril: normalmente por el de la DERECHA. El resto de carriles se usa cuando las circunstancias del tráfico lo exijan."
+    },
+    ru: {
+      q: "На круговом с НЕСКОЛЬКИМИ полосами обычно едут по:",
+      opts: ["Левой полосе", "ПРАВОЙ, остальные используют при необходимости движения", "Любой без ограничений"],
+      correct: 1,
+      exp: "Круговое с несколькими полосами: обычно по ПРАВОЙ. Остальные используют, когда того требуют условия движения."
+    }
+  },
+  {
+    id: 70, tema: 5, page: 50, difficulty: 'hard',
+    es: {
+      q: "Los conductores tienen PRIORIDAD respecto de los PEATONES, EXCEPTO en:",
+      opts: ["Pasos para peatones señalizados, aceras, zonas peatonales, al girar entrando en otra vía con peatones cruzándola, al cruzar arcén con peatones sin zona peatonal", "Solo en pasos de cebra", "En todas las vías rurales"],
+      correct: 0,
+      exp: "Conductores tienen prioridad sobre peatones SALVO: pasos peatones señalizados, aceras, zonas peatonales, al girar a otra vía con peatones cruzando (aunque no exista paso), arcén con peatones sin zona peatonal, cruce zona peatonal por pasos (acera al salir de garaje)."
+    },
+    ru: {
+      q: "У водителей ПРИОРИТЕТ перед ПЕШЕХОДАМИ, КРОМЕ:",
+      opts: ["Обозначенных пеш. переходов, тротуаров, пеш. зон, при повороте в другую дорогу с пешеходами на ней, при пересечении обочины с пешеходами без пеш. зоны", "Только на зебре", "На всех сельских дорогах"],
+      correct: 0,
+      exp: "Водители имеют приоритет над пешеходами, КРОМЕ: обозначенных пеш. переходов, тротуаров, пеш. зон, при повороте в другую дорогу, где пешеходы переходят (даже без перехода), при пересечении обочины с пешеходами без пеш. зоны, при пересечении пеш. зоны по специальным переходам (тротуар при выезде из гаража)."
+    }
+  }
+];
+
+// ============================================================================
+// HELPERS
+// ============================================================================
+const TEMA_INFO = {
+  3: { name: 'Hız ve Mesafeler', es: 'Velocidad y Distancias', ru: 'Скорость и расстояния', color: '#F87171', range: '31-32' },
+  4: { name: 'Manevralar', es: 'Maniobras', ru: 'Манёвры', color: '#34D399', range: '33-48' },
+  5: { name: 'Öncelik', es: 'Prioridad y Pasos', ru: 'Приоритет', color: '#A78BFA', range: '49-50' },
+};
+
+const shuffle = (a) => {
+  const arr = [...a];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+};
+
+// ============================================================================
+// MAIN COMPONENT
+// ============================================================================
+// ============================================================================
+// MAIN COMPONENT
+// ============================================================================
+const C = {
+  bg: '#0a1628',
+  bgDeep: '#050b18',
+  bgMid: '#142a4f',
+  card: 'rgba(15, 31, 61, 0.85)',
+  cardSolid: '#0f1f3d',
+  cardLight: 'rgba(23, 42, 74, 0.85)',
+  border: '#1e3a5f',
+  borderSoft: 'rgba(30, 58, 95, 0.5)',
+  amber: '#fbbf24',
+  amberLight: '#fcd34d',
+  amberDark: '#f59e0b',
+  amberDeep: '#b45309',
+  cream: '#fef3c7',
+  textBody: '#e2e8f0',
+  textMuted: '#cbd5e1',
+  textSubtle: '#94a3b8',
+  textFaint: '#64748b',
+  success: '#34d399',
+  successDark: '#10b981',
+  successLight: '#a7f3d0',
+  error: '#f87171',
+  errorDark: '#ef4444',
+  errorLight: '#fecaca',
+  cyan: '#67e8f9',
+  feverGlow: 'rgba(252, 211, 77, 0.4)',
+};
+
+const ARCADE_TIME = 20; // seconds per question
+const FEVER_THRESHOLD = 5;
+
+function App() {
+  const [screen, setScreen] = useState('home');
+  const [topicFilter, setTopicFilter] = useState('all');
+  const [mode, setMode] = useState('practice');
+  const [quiz, setQuiz] = useState([]);
+  const [qIdx, setQIdx] = useState(0);
+  const [score, setScore] = useState(0);
+  const [streak, setStreak] = useState(0);
+  const [bestStreak, setBestStreak] = useState(0);
+  const [lives, setLives] = useState(3);
+  const [selected, setSelected] = useState(null);
+  const [showFeedback, setShowFeedback] = useState(false);
+  const [wrongIds, setWrongIds] = useState([]);
+  const [reviewMode, setReviewMode] = useState(false);
+  const [history, setHistory] = useState({ played: 0, correctTotal: 0 });
+
+  // Arcade-specific
+  const [combo, setCombo] = useState(0);
+  const [maxCombo, setMaxCombo] = useState(0);
+  const [arcScore, setArcScore] = useState(0);
+  const [bestArcScore, setBestArcScore] = useState(0);
+  const [newBest, setNewBest] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(ARCADE_TIME);
+  const [pointsAnim, setPointsAnim] = useState(null);
+
+  const currentQ = quiz[qIdx];
+  const isArcade = mode === 'arcade';
+  const multiplier = combo >= FEVER_THRESHOLD ? 3 : combo >= 2 ? 2 : 1;
+  const fever = combo >= FEVER_THRESHOLD;
+
+  // Reset timer on new question
+  useEffect(() => {
+    if (isArcade && screen === 'quiz' && !showFeedback) {
+      setTimeLeft(ARCADE_TIME);
+    }
+  }, [qIdx, isArcade, screen, showFeedback]);
+
+  // Tick timer
+  useEffect(() => {
+    if (!isArcade || screen !== 'quiz' || showFeedback) return;
+    if (timeLeft <= 0) {
+      handleTimeout();
+      return;
+    }
+    const t = setTimeout(() => setTimeLeft(v => Math.max(0, v - 0.1)), 100);
+    return () => clearTimeout(t);
+  }, [timeLeft, isArcade, screen, showFeedback]);
+
+  const startQuiz = (chosenMode, filterOverride = null, reviewQs = null) => {
+    let pool;
+    if (reviewQs) {
+      pool = reviewQs;
+    } else {
+      const filter = filterOverride !== null ? filterOverride : topicFilter;
+      pool = filter === 'all'
+        ? QUESTIONS
+        : QUESTIONS.filter(q => q.tema === parseInt(filter));
+    }
+    let qs = shuffle(pool);
+    if (chosenMode === 'exam') qs = qs.slice(0, Math.min(30, qs.length));
+    else if (chosenMode === 'quick') qs = qs.slice(0, Math.min(10, qs.length));
+    // arcade uses all questions
+
+    setMode(chosenMode);
+    setQuiz(qs);
+    setQIdx(0);
+    setScore(0);
+    setStreak(0);
+    setBestStreak(0);
+    setLives(chosenMode === 'exam' || chosenMode === 'arcade' ? 3 : 999);
+    setSelected(null);
+    setShowFeedback(false);
+    setWrongIds([]);
+    setReviewMode(!!reviewQs);
+    setCombo(0);
+    setMaxCombo(0);
+    setArcScore(0);
+    setNewBest(false);
+    setTimeLeft(ARCADE_TIME);
+    setPointsAnim(null);
+    setScreen('quiz');
+  };
+
+  const answerQuestion = (idx) => {
+    if (showFeedback) return;
+    setSelected(idx);
+    setShowFeedback(true);
+    const correctIdx = currentQ.es.correct;
+    const isCorrectAnswer = idx === correctIdx;
+
+    if (isCorrectAnswer) {
+      setScore(s => s + 1);
+      setStreak(s => {
+        const ns = s + 1;
+        setBestStreak(b => Math.max(b, ns));
+        return ns;
+      });
+
+      if (isArcade) {
+        const newCombo = combo + 1;
+        setCombo(newCombo);
+        setMaxCombo(m => Math.max(m, newCombo));
+        const mult = newCombo >= FEVER_THRESHOLD ? 3 : newCombo >= 2 ? 2 : 1;
+        const tBonus = Math.floor(timeLeft) * 10;
+        const pts = (100 + tBonus) * mult;
+        setArcScore(s => s + pts);
+        setPointsAnim({ pts, mult, key: Date.now() });
+        setTimeout(() => setPointsAnim(null), 1400);
+      }
+    } else {
+      setStreak(0);
+      setLives(l => l - 1);
+      setWrongIds(w => [...w, currentQ.id]);
+      if (isArcade) setCombo(0);
+    }
+  };
+
+  const handleTimeout = () => {
+    if (showFeedback) return;
+    setSelected(-1);
+    setShowFeedback(true);
+    setStreak(0);
+    setCombo(0);
+    setLives(l => l - 1);
+    setWrongIds(w => [...w, currentQ.id]);
+  };
+
+  const nextQuestion = () => {
+    setSelected(null);
+    setShowFeedback(false);
+    const willEnd = lives <= 0 || qIdx + 1 >= quiz.length;
+    if (willEnd) {
+      if (isArcade && arcScore > bestArcScore) {
+        setBestArcScore(arcScore);
+        setNewBest(true);
+      }
+      setHistory(h => ({
+        played: h.played + 1,
+        correctTotal: h.correctTotal + score,
+      }));
+      setScreen('results');
+    } else {
+      setQIdx(q => q + 1);
+    }
+  };
+
+  const exitQuiz = () => {
+    setScreen('home');
+    setSelected(null);
+    setShowFeedback(false);
+  };
+
+  const wrapperStyle = {
+    minHeight: '100vh',
+    width: '100%',
+    overflowX: 'hidden',
+    background: fever && screen === 'quiz'
+      ? `radial-gradient(ellipse at top, #4a2f0f 0%, #2a1c08 50%, ${C.bgDeep} 100%)`
+      : `radial-gradient(ellipse at top, ${C.bgMid} 0%, ${C.bg} 50%, ${C.bgDeep} 100%)`,
+    fontFamily: "'DM Sans', system-ui, sans-serif",
+    color: C.textBody,
+    transition: 'background 0.5s ease',
+    paddingTop: 'env(safe-area-inset-top)',
+    paddingBottom: 'env(safe-area-inset-bottom)',
+    paddingLeft: 'env(safe-area-inset-left)',
+    paddingRight: 'env(safe-area-inset-right)',
+  };
+
+  // ============================================================
+  // HOME
+  // ============================================================
+  if (screen === 'home') {
+    const filteredCount = topicFilter === 'all'
+      ? QUESTIONS.length
+      : QUESTIONS.filter(q => q.tema === parseInt(topicFilter)).length;
+
+    return (
+      <div style={wrapperStyle}>
+        <FontImports />
+        <GridBg />
+
+        <div className="relative z-10 max-w-2xl mx-auto px-5 py-8 md:py-12">
+
+          {/* HEADER */}
+          <header className="mb-8 md:mb-12">
+            <div className="flex items-center gap-3 mb-3">
+              <div className="w-12 h-12 rounded-xl flex items-center justify-center"
+                style={{ background: `linear-gradient(135deg, ${C.amberLight}, ${C.amberDark})`, boxShadow: `0 8px 24px ${C.amberLight}33` }}>
+                <span className="text-2xl font-black" style={{ color: C.bg }}>B</span>
+              </div>
+              <div>
+                <div className="text-xs font-bold tracking-[0.2em] uppercase" style={{ color: C.amberLight }}>DGT · Permiso B</div>
+                <div className="text-xs mt-0.5" style={{ color: C.textMuted }}>Hoy-Voy · Páginas 31–50</div>
+              </div>
+            </div>
+            <h1 className="text-[44px] sm:text-5xl md:text-6xl font-black leading-[0.9] tracking-tight" style={{
+              fontFamily: "'Bebas Neue', 'Anton', Impact, sans-serif",
+              color: C.cream,
+              letterSpacing: '0.02em',
+            }}>
+              ESTUDIA <span style={{ color: C.amberLight }}>Y</span><br />
+              APRUEBA.
+            </h1>
+            <p className="text-sm mt-3 leading-relaxed max-w-md" style={{ color: C.textBody }}>
+              {QUESTIONS.length} preguntas · Tema 3, 4, 5 · Español + Ruso · referencia a la página del libro.<br />
+              Si fallas, te indico la página exacta para repasarla.
+            </p>
+          </header>
+
+          {/* HISTORY STATS */}
+          {(history.played > 0 || bestArcScore > 0) && (
+            <div className="mb-6 grid grid-cols-3 gap-2">
+              {history.played > 0 && (
+                <div className="px-3 py-3 rounded-lg border" style={{ borderColor: C.border, background: C.card }}>
+                  <div className="text-xs uppercase tracking-wider mb-1 font-semibold" style={{ color: C.textMuted }}>Partidas</div>
+                  <div className="font-bold text-lg" style={{ color: C.amberLight }}>{history.played}</div>
+                </div>
+              )}
+              {history.played > 0 && (
+                <div className="px-3 py-3 rounded-lg border" style={{ borderColor: C.border, background: C.card }}>
+                  <div className="text-xs uppercase tracking-wider mb-1 font-semibold" style={{ color: C.textMuted }}>Aciertos</div>
+                  <div className="font-bold text-lg" style={{ color: C.success }}>{history.correctTotal}</div>
+                </div>
+              )}
+              {bestArcScore > 0 && (
+                <div className="px-3 py-3 rounded-lg border" style={{ borderColor: C.amberLight + '66', background: C.amberLight + '14' }}>
+                  <div className="text-xs uppercase tracking-wider mb-1 font-semibold flex items-center gap-1" style={{ color: C.amberLight }}>
+                    <Trophy size={11} /> Mejor
+                  </div>
+                  <div className="font-black text-lg" style={{ color: C.amberLight, fontFamily: "'Bebas Neue', sans-serif" }}>
+                    {bestArcScore.toLocaleString()}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TOPIC FILTER */}
+          <div className="mb-6">
+            <div className="text-xs uppercase tracking-[0.2em] font-bold mb-2 flex items-center gap-1" style={{ color: C.amberLight }}>
+              <Filter size={11} /> Tema · {filteredCount} preguntas
+            </div>
+            <div className="grid grid-cols-4 gap-1.5">
+              {[
+                { v: 'all', label: 'TODOS', tColor: C.amberLight },
+                { v: '3', label: 'T3', tColor: TEMA_INFO[3].color },
+                { v: '4', label: 'T4', tColor: TEMA_INFO[4].color },
+                { v: '5', label: 'T5', tColor: TEMA_INFO[5].color },
+              ].map(t => {
+                const active = topicFilter === t.v;
+                return (
+                  <button
+                    key={t.v}
+                    onClick={() => setTopicFilter(t.v)}
+                    className="px-2 py-2.5 rounded-lg border-2 text-xs font-bold transition-all"
+                    style={{
+                      borderColor: active ? t.tColor : C.border,
+                      background: active ? `${t.tColor}1a` : C.card,
+                      color: active ? t.tColor : C.textBody,
+                    }}
+                  >
+                    {t.label}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="text-xs mt-2 leading-relaxed" style={{ color: C.textMuted }}>
+              T3: Velocidad (p.31-32) · T4: Maniobras (p.33-48) · T5: Prioridad (p.49-50)
+            </div>
+          </div>
+
+          {/* MODES */}
+          <div className="space-y-2.5 mb-4">
+            <ModeButton
+              icon={<Zap size={20} />}
+              title="ARCADE"
+              subtitle="Combo · Fever · Récord"
+              desc="20s por pregunta · combo x3 en Fever Mode · cuanto más rápido, más puntos"
+              accent={C.amberLight}
+              special
+              badge={bestArcScore > 0 ? `Récord: ${bestArcScore.toLocaleString()}` : null}
+              onClick={() => startQuiz('arcade')}
+            />
+            <ModeButton
+              icon={<Target size={20} />}
+              title="PRÁCTICA"
+              subtitle="Modo aprender"
+              desc="Vidas infinitas · todas las preguntas · sin presión"
+              accent={C.success}
+              onClick={() => startQuiz('practice')}
+            />
+            <ModeButton
+              icon={<Award size={20} />}
+              title="EXAMEN"
+              subtitle="Simulación DGT"
+              desc="30 preguntas · 3 vidas · igual que el examen real"
+              accent={C.error}
+              onClick={() => startQuiz('exam')}
+            />
+            <ModeButton
+              icon={<Flame size={20} />}
+              title="RÁPIDO"
+              subtitle="Calentamiento"
+              desc="10 preguntas · ronda corta para empezar"
+              accent={C.cyan}
+              onClick={() => startQuiz('quick')}
+            />
+          </div>
+
+          {/* REVIEW WRONG */}
+          {wrongIds.length > 0 && (
+            <button
+              onClick={() => {
+                const reviewQs = QUESTIONS.filter(q => wrongIds.includes(q.id));
+                startQuiz('practice', null, reviewQs);
+              }}
+              className="w-full px-4 py-3 rounded-lg border-2 text-sm font-bold flex items-center justify-center gap-2 transition-all"
+              style={{
+                borderColor: `${C.error}66`,
+                background: `${C.error}10`,
+                color: C.error,
+              }}
+            >
+              <RefreshCw size={15} />
+              REPASAR {wrongIds.length} ERRORES
+            </button>
+          )}
+
+          {/* FOOTER */}
+          <footer className="mt-10 pt-6 border-t text-sm text-center" style={{ borderColor: C.borderSoft, color: C.textMuted }}>
+            ¡Mucha suerte! · Удачи! 🍀
+          </footer>
+        </div>
+      </div>
+    );
+  }
+
+  // ============================================================
+  // QUIZ
+  // ============================================================
+  if (screen === 'quiz' && currentQ) {
+    const correctIdx = currentQ.es.correct;
+    const isCorrect = selected === correctIdx;
+    const tInfo = TEMA_INFO[currentQ.tema];
+    const timerColor = timeLeft > 10 ? C.success : timeLeft > 5 ? C.amberLight : C.error;
+    const timerPct = (timeLeft / ARCADE_TIME) * 100;
+    const isLatestTimeout = selected === -1;
+
+    return (
+      <div style={wrapperStyle}>
+        <FontImports />
+        <GridBg />
+
+        {/* FEVER overlay */}
+        {fever && (
+          <div className="fixed inset-0 pointer-events-none z-0" style={{
+            boxShadow: `inset 0 0 200px ${C.feverGlow}`,
+            animation: 'feverPulse 1.5s ease-in-out infinite',
+          }} />
+        )}
+
+        <div className="relative z-10 max-w-2xl mx-auto px-5 py-5">
+
+          {/* TOP BAR */}
+          <div className="flex items-center justify-between mb-3 gap-2">
+            <button
+              onClick={exitQuiz}
+              className="w-11 h-11 rounded-lg border flex items-center justify-center transition-all flex-shrink-0"
+              style={{ borderColor: C.border, background: C.card, color: C.textBody }}
+              aria-label="Salir"
+            >
+              <X size={18} />
+            </button>
+
+            <div className="flex items-center gap-1.5 flex-wrap justify-end">
+              {(mode === 'exam' || isArcade) && (
+                <div className="flex gap-1 mr-1">
+                  {[...Array(3)].map((_, i) => (
+                    <Heart
+                      key={i}
+                      size={16}
+                      fill={i < lives ? C.error : 'transparent'}
+                      stroke={i < lives ? C.error : C.textFaint}
+                      strokeWidth={2}
+                    />
+                  ))}
+                </div>
+              )}
+
+              {isArcade ? (
+                <>
+                  {/* Combo Badge */}
+                  <div className="px-2.5 py-1 rounded-md border-2 flex items-center gap-1.5 transition-all"
+                    style={{
+                      borderColor: fever ? C.amberLight : combo >= 2 ? C.amberLight + '99' : C.border,
+                      background: fever ? C.amberLight + '26' : C.card,
+                      transform: combo > 0 ? 'scale(1.0)' : 'scale(0.95)',
+                    }}>
+                    <Flame size={13}
+                      fill={combo > 0 ? C.amberLight : 'transparent'}
+                      stroke={combo > 0 ? C.amberLight : C.textFaint} />
+                    <span className="text-xs font-black" style={{ color: combo > 0 ? C.amberLight : C.textSubtle }}>
+                      {combo}
+                    </span>
+                    <span className="text-[10px] font-bold ml-0.5 px-1 rounded" style={{
+                      color: C.bg,
+                      background: fever ? C.amberLight : combo >= 2 ? C.amberLight : C.textFaint,
+                    }}>
+                      ×{multiplier}
+                    </span>
+                  </div>
+
+                  {/* Score */}
+                  <div className="px-2.5 py-1 rounded-md border-2 flex items-center gap-1.5 relative"
+                    style={{ borderColor: C.success + '66', background: C.success + '14' }}>
+                    <Trophy size={13} style={{ color: C.success }} />
+                    <span className="text-xs font-black" style={{ color: C.success, fontFamily: "'Bebas Neue', sans-serif", fontSize: '15px', letterSpacing: '0.05em' }}>
+                      {arcScore.toLocaleString()}
+                    </span>
+
+                    {/* Floating points */}
+                    {pointsAnim && (
+                      <div
+                        key={pointsAnim.key}
+                        className="absolute -top-2 right-0 font-black text-base whitespace-nowrap pointer-events-none"
+                        style={{
+                          color: pointsAnim.mult === 3 ? C.amberLight : pointsAnim.mult === 2 ? C.success : C.cream,
+                          fontFamily: "'Bebas Neue', sans-serif",
+                          textShadow: `0 0 12px ${pointsAnim.mult === 3 ? C.amberLight : C.success}`,
+                          animation: 'floatPoints 1.4s ease-out forwards',
+                        }}
+                      >
+                        +{pointsAnim.pts.toLocaleString()}
+                      </div>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="px-2.5 py-1 rounded-md border flex items-center gap-1.5"
+                    style={{ borderColor: C.border, background: C.card }}>
+                    <Flame size={13} style={{ color: streak > 0 ? C.amberLight : C.textFaint }} fill={streak > 0 ? C.amberLight : 'transparent'} />
+                    <span className="text-xs font-bold" style={{ color: streak > 0 ? C.amberLight : C.textSubtle }}>{streak}</span>
+                  </div>
+                  <div className="px-2.5 py-1 rounded-md border flex items-center gap-1.5"
+                    style={{ borderColor: C.border, background: C.card }}>
+                    <Trophy size={13} style={{ color: C.success }} />
+                    <span className="text-xs font-bold" style={{ color: C.success }}>{score}</span>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* PROGRESS / TIMER */}
+          {isArcade ? (
+            <div className="mb-5">
+              <div className="flex justify-between text-xs mb-1.5 uppercase tracking-wider font-semibold">
+                <span style={{ color: C.textBody }}>{qIdx + 1} / {quiz.length}</span>
+                <span style={{ color: timerColor, fontFamily: "'Bebas Neue', sans-serif", fontSize: '14px', letterSpacing: '0.1em' }}>
+                  {timeLeft.toFixed(1)}s
+                </span>
+              </div>
+              <div className="h-2 rounded-full overflow-hidden" style={{ background: C.borderSoft }}>
+                <div
+                  className="h-full rounded-full"
+                  style={{
+                    width: `${timerPct}%`,
+                    background: timerColor,
+                    transition: 'width 100ms linear, background-color 200ms',
+                    boxShadow: timeLeft <= 5 ? `0 0 12px ${C.error}` : 'none',
+                  }}
+                />
+              </div>
+              {fever && (
+                <div className="text-center mt-2 text-xs font-black uppercase tracking-[0.3em]" style={{
+                  color: C.amberLight,
+                  fontFamily: "'Bebas Neue', sans-serif",
+                  fontSize: '14px',
+                  textShadow: `0 0 12px ${C.amberLight}`,
+                  animation: 'fadeIn 0.3s',
+                }}>
+                  ⚡ FEVER MODE ⚡
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="mb-5">
+              <div className="flex justify-between text-xs mb-1.5 uppercase tracking-wider font-semibold" style={{ color: C.textBody }}>
+                <span>{qIdx + 1} / {quiz.length}</span>
+                <span style={{ color: C.amberLight }}>
+                  {reviewMode ? 'Repaso de errores' : mode === 'exam' ? 'Examen' : mode === 'quick' ? 'Rápido' : 'Práctica'}
+                </span>
+              </div>
+              <div className="h-1.5 rounded-full overflow-hidden" style={{ background: C.borderSoft }}>
+                <div
+                  className="h-full rounded-full transition-all duration-500"
+                  style={{
+                    width: `${((qIdx + (showFeedback ? 1 : 0)) / quiz.length) * 100}%`,
+                    background: `linear-gradient(90deg, ${C.amberLight}, ${C.amberDark})`,
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* CARD */}
+          <div className="rounded-2xl border-2 overflow-hidden" style={{
+            background: `linear-gradient(180deg, ${C.cardLight} 0%, ${C.card} 100%)`,
+            borderColor: fever ? C.amberLight + '99' : C.border,
+            backdropFilter: 'blur(8px)',
+            boxShadow: fever ? `0 0 40px ${C.feverGlow}` : 'none',
+            animation: showFeedback && !isCorrect && !isLatestTimeout ? 'cardShake 0.4s' : 'none',
+            transition: 'border-color 0.3s, box-shadow 0.3s',
+          }}>
+            {/* Tema badge */}
+            <div className="px-5 pt-5 pb-3 border-b flex items-center justify-between" style={{ borderColor: C.borderSoft }}>
+              <div className="flex items-center gap-2">
+                <div className="w-1 h-5 rounded-full" style={{ background: tInfo.color }} />
+                <span className="text-xs uppercase tracking-[0.2em] font-bold" style={{ color: tInfo.color }}>
+                  Tema {currentQ.tema} · {tInfo.es}
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5 text-xs uppercase font-semibold" style={{ color: C.amberLight }}>
+                <BookOpen size={11} /> P. {currentQ.page}
+              </div>
+            </div>
+
+            {/* Questions */}
+            <div className="p-5">
+              <div className="mb-3">
+                <div className="text-xs uppercase tracking-wider font-bold mb-1.5" style={{ color: C.amberLight }}>🇪🇸 Español</div>
+                <p className="text-base md:text-lg leading-snug font-semibold" style={{ color: C.cream }}>
+                  {currentQ.es.q}
+                </p>
+              </div>
+              <div className="pt-3 border-t" style={{ borderColor: C.borderSoft }}>
+                <div className="text-xs uppercase tracking-wider font-bold mb-1.5" style={{ color: C.cyan }}>🇷🇺 Русский</div>
+                <p className="text-sm md:text-base leading-snug font-medium" style={{ color: C.textBody }}>
+                  {currentQ.ru.q}
+                </p>
+              </div>
+            </div>
+
+            {/* Options */}
+            <div className="px-5 pb-5 space-y-2">
+              {currentQ.es.opts.map((_, i) => {
+                const isSelected = selected === i;
+                const isCorrectOpt = i === correctIdx;
+                const showResult = showFeedback;
+
+                let optBorder = C.border;
+                let optBg = `${C.bg}99`;
+                let optText = C.textBody;
+                let badgeBorder = C.border;
+                let badgeBg = C.cardSolid;
+                let badgeText = C.amberLight;
+
+                if (showResult) {
+                  if (isCorrectOpt) {
+                    optBorder = C.success;
+                    optBg = `${C.success}26`;
+                    optText = C.successLight;
+                    badgeBorder = C.success;
+                    badgeBg = `${C.success}33`;
+                    badgeText = C.successLight;
+                  } else if (isSelected) {
+                    optBorder = C.error;
+                    optBg = `${C.error}26`;
+                    optText = C.errorLight;
+                    badgeBorder = C.error;
+                    badgeBg = `${C.error}33`;
+                    badgeText = C.errorLight;
+                  } else {
+                    optBorder = C.borderSoft;
+                    optBg = `${C.bg}66`;
+                    optText = C.textSubtle;
+                  }
+                }
+
+                return (
+                  <button
+                    key={i}
+                    onClick={() => answerQuestion(i)}
+                    disabled={showFeedback}
+                    className="w-full text-left px-4 py-3.5 rounded-xl border-2 transition-all"
+                    style={{
+                      background: optBg,
+                      borderColor: optBorder,
+                      color: optText,
+                      minHeight: '60px',
+                    }}
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className="w-7 h-7 rounded-lg flex-shrink-0 flex items-center justify-center font-bold text-sm border-2"
+                        style={{ borderColor: badgeBorder, background: badgeBg, color: badgeText }}>
+                        {showResult && isCorrectOpt ? <Check size={14} /> :
+                         showResult && isSelected ? <X size={14} /> :
+                         String.fromCharCode(65 + i)}
+                      </div>
+                      <div className="flex-1">
+                        <div className="text-sm leading-snug font-medium" style={{ color: optText }}>
+                          {currentQ.es.opts[i]}
+                        </div>
+                        <div className="text-xs leading-snug mt-1.5 pt-1.5 border-t" style={{
+                          borderColor: `${optText}33`,
+                          color: optText,
+                          opacity: 0.85,
+                        }}>
+                          {currentQ.ru.opts[i]}
+                        </div>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* FEEDBACK */}
+            {showFeedback && (
+              <div className="border-t p-5" style={{
+                borderColor: C.borderSoft,
+                background: isCorrect ? `${C.success}0a` : `${C.error}0a`,
+                animation: 'fadeIn 0.3s ease-out',
+              }}>
+                <div className="flex items-start gap-3 mb-3">
+                  <div className="w-9 h-9 rounded-full flex-shrink-0 flex items-center justify-center border-2"
+                    style={{
+                      background: isCorrect ? `${C.success}33` : `${C.error}33`,
+                      borderColor: isCorrect ? `${C.success}66` : `${C.error}66`,
+                      color: isCorrect ? C.successLight : C.errorLight,
+                    }}>
+                    {isCorrect ? <Check size={18} /> : <X size={18} />}
+                  </div>
+                  <div className="flex-1">
+                    <div className="text-base font-bold mb-0.5" style={{ color: isCorrect ? C.successLight : C.errorLight }}>
+                      {isCorrect ? '¡Correcto!' : isLatestTimeout ? '¡Tiempo agotado!' : 'Incorrecto'}
+                    </div>
+                    {!isCorrect && (
+                      <div className="text-sm" style={{ color: C.textBody }}>
+                        Respuesta correcta: <span className="font-bold" style={{ color: C.amberLight }}>{String.fromCharCode(65 + correctIdx)}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Explanations */}
+                <div className="space-y-3">
+                  <div>
+                    <div className="text-xs uppercase tracking-wider font-bold mb-1" style={{ color: C.amberLight }}>🇪🇸 Explicación</div>
+                    <div className="text-sm leading-relaxed" style={{ color: C.cream }}>{currentQ.es.exp}</div>
+                  </div>
+                  <div>
+                    <div className="text-xs uppercase tracking-wider font-bold mb-1" style={{ color: C.cyan }}>🇷🇺 Объяснение</div>
+                    <div className="text-sm leading-relaxed" style={{ color: C.textBody }}>{currentQ.ru.exp}</div>
+                  </div>
+                </div>
+
+                {/* Page reference */}
+                <div className="mt-4 p-3 rounded-xl border-2" style={{
+                  borderColor: isCorrect ? C.border : `${C.amberLight}66`,
+                  background: isCorrect ? C.card : `${C.amberLight}14`,
+                }}>
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-10 h-10 rounded-lg flex items-center justify-center"
+                      style={{
+                        background: isCorrect ? C.cardSolid : `${C.amberLight}33`,
+                        border: isCorrect ? `1px solid ${C.border}` : `1px solid ${C.amberLight}66`,
+                      }}>
+                      <BookOpen size={18} style={{ color: isCorrect ? C.textBody : C.amberLight }} />
+                    </div>
+                    <div className="flex-1">
+                      <div className="text-xs uppercase tracking-wider font-bold" style={{
+                        color: isCorrect ? C.textMuted : C.amberLight,
+                      }}>
+                        {isCorrect ? 'Para más detalle' : '⚠ Vuelve al libro y repasa'}
+                      </div>
+                      <div className="text-base font-bold" style={{ color: isCorrect ? C.cream : '#fde68a' }}>
+                        Hoy-Voy · Página {currentQ.page}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  onClick={nextQuestion}
+                  className="w-full mt-4 py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all"
+                  style={{
+                    background: isCorrect
+                      ? `linear-gradient(90deg, ${C.success}, ${C.successDark})`
+                      : `linear-gradient(90deg, ${C.amberLight}, ${C.amberDark})`,
+                    color: C.bg,
+                    boxShadow: isCorrect
+                      ? `0 8px 20px ${C.success}40`
+                      : `0 8px 20px ${C.amberLight}40`,
+                  }}
+                >
+                  {qIdx + 1 >= quiz.length || ((mode === 'exam' || isArcade) && lives <= 0) ? 'Ver resultados' : 'Siguiente'}
+                  <ChevronRight size={16} />
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ============================================================
+  // RESULTS
+  // ============================================================
+  if (screen === 'results') {
+    const total = quiz.length;
+    const pct = total > 0 ? Math.round((score / total) * 100) : 0;
+    const passed = mode === 'exam' ? (score >= total - 3 && lives > 0) : pct >= 70;
+
+    let title, msg, emoji, color;
+
+    if (isArcade) {
+      if (newBest) {
+        title = '¡NUEVO RÉCORD!'; msg = '¡Has superado tu mejor puntuación!'; emoji = '🏆'; color = C.amberLight;
+      } else if (arcScore >= 30000) {
+        title = '¡INCREÍBLE!'; msg = 'Puntuación excelente'; emoji = '🔥'; color = C.amberLight;
+      } else if (arcScore >= 15000) {
+        title = '¡Buena partida!'; msg = 'Sigue así, vas mejorando'; emoji = '⚡'; color = C.success;
+      } else {
+        title = 'Game over'; msg = 'Inténtalo de nuevo y rompe tu récord'; emoji = '💪'; color = C.cyan;
+      }
+    } else if (mode === 'exam') {
+      if (passed) { title = '¡APROBADO!'; msg = 'Estás listo para el examen'; emoji = '🎉'; color = C.success; }
+      else { title = 'No aprobado'; msg = 'Inténtalo de nuevo, repasa los errores'; emoji = '💪'; color = C.error; }
+    } else {
+      if (pct >= 90) { title = '¡Excelente!'; msg = 'Rendimiento perfecto'; emoji = '🏆'; color = C.amberLight; }
+      else if (pct >= 70) { title = '¡Muy bien!'; msg = 'Vas por buen camino'; emoji = '👍'; color = C.success; }
+      else if (pct >= 50) { title = 'Sigue así'; msg = 'Necesitas más práctica'; emoji = '📚'; color = C.cyan; }
+      else { title = 'A repasar'; msg = 'Revisa las páginas falladas'; emoji = '🎯'; color = C.error; }
+    }
+
+    const wrongByTema = {};
+    wrongIds.forEach(id => {
+      const q = QUESTIONS.find(qq => qq.id === id);
+      if (!q) return;
+      if (!wrongByTema[q.tema]) wrongByTema[q.tema] = [];
+      wrongByTema[q.tema].push(q);
+    });
+
+    return (
+      <div style={wrapperStyle}>
+        <FontImports />
+        <GridBg />
+
+        <div className="relative z-10 max-w-2xl mx-auto px-5 py-8">
+          {/* HERO */}
+          <div className="text-center mb-8">
+            <div className="text-7xl mb-3">{emoji}</div>
+            <div className="text-xs uppercase tracking-[0.3em] font-bold mb-1" style={{ color }}>
+              {isArcade ? 'Modo Arcade' : mode === 'exam' ? 'Modo Examen' : mode === 'quick' ? 'Modo Rápido' : 'Práctica'}
+            </div>
+            <h2 className="text-5xl font-black tracking-tight mb-2" style={{
+              fontFamily: "'Bebas Neue', 'Anton', Impact, sans-serif",
+              color,
+              letterSpacing: '0.02em',
+              textShadow: newBest ? `0 0 30px ${color}` : 'none',
+            }}>
+              {title}
+            </h2>
+            <p className="text-base" style={{ color: C.cream }}>{msg}</p>
+          </div>
+
+          {/* STATS */}
+          {isArcade ? (
+            <>
+              {/* Big arcade score */}
+              <div className="rounded-2xl border-2 p-6 mb-4 text-center relative overflow-hidden" style={{
+                borderColor: color,
+                background: `linear-gradient(135deg, ${color}1a 0%, ${C.card} 100%)`,
+              }}>
+                <div className="text-xs uppercase tracking-[0.3em] font-bold mb-2" style={{ color }}>
+                  Puntuación final
+                </div>
+                <div className="text-7xl font-black tracking-tight" style={{
+                  color,
+                  fontFamily: "'Bebas Neue', sans-serif",
+                  letterSpacing: '0.02em',
+                  textShadow: `0 0 24px ${color}66`,
+                }}>
+                  {arcScore.toLocaleString()}
+                </div>
+                {bestArcScore > 0 && !newBest && (
+                  <div className="text-sm mt-3" style={{ color: C.textMuted }}>
+                    Récord: <span className="font-bold" style={{ color: C.amberLight }}>{bestArcScore.toLocaleString()}</span>
+                    {arcScore < bestArcScore && (
+                      <span className="ml-2" style={{ color: C.textSubtle }}>
+                        (te faltan {(bestArcScore - arcScore).toLocaleString()})
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-3 gap-3 mb-8">
+                <div className="rounded-xl border-2 p-4 text-center" style={{ borderColor: C.amberLight + '66', background: C.amberLight + '14' }}>
+                  <div className="text-xs uppercase tracking-wider font-bold mb-1" style={{ color: C.amberLight }}>Combo máx</div>
+                  <div className="text-3xl font-black inline-flex items-center gap-1" style={{ color: C.amberLight, fontFamily: "'Bebas Neue', sans-serif" }}>
+                    <Flame size={20} fill={C.amberLight} stroke={C.amberLight} />×{maxCombo}
+                  </div>
+                </div>
+                <div className="rounded-xl border-2 p-4 text-center" style={{ borderColor: C.border, background: C.card }}>
+                  <div className="text-xs uppercase tracking-wider font-bold mb-1" style={{ color: C.textBody }}>Aciertos</div>
+                  <div className="text-3xl font-black" style={{ color: C.success, fontFamily: "'Bebas Neue', sans-serif" }}>{score}</div>
+                  <div className="text-xs mt-1" style={{ color: C.textMuted }}>/ {qIdx + 1}</div>
+                </div>
+                <div className="rounded-xl border-2 p-4 text-center" style={{ borderColor: C.border, background: C.card }}>
+                  <div className="text-xs uppercase tracking-wider font-bold mb-1" style={{ color: C.textBody }}>Precisión</div>
+                  <div className="text-3xl font-black" style={{ color: C.cyan, fontFamily: "'Bebas Neue', sans-serif" }}>
+                    {qIdx > 0 ? Math.round((score / (qIdx + 1)) * 100) : 0}%
+                  </div>
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="grid grid-cols-3 gap-3 mb-8">
+              <div className="rounded-xl border-2 p-4 text-center" style={{ borderColor: C.border, background: C.card }}>
+                <div className="text-xs uppercase tracking-wider font-bold mb-1" style={{ color: C.textBody }}>Aciertos</div>
+                <div className="text-3xl font-black" style={{ color: C.success, fontFamily: "'Bebas Neue', sans-serif" }}>{score}</div>
+                <div className="text-xs mt-1" style={{ color: C.textMuted }}>/ {total}</div>
+              </div>
+              <div className="rounded-xl border-2 p-4 text-center" style={{ borderColor: color, background: `${color}1a` }}>
+                <div className="text-xs uppercase tracking-wider font-bold mb-1" style={{ color }}>Porcentaje</div>
+                <div className="text-3xl font-black" style={{ color, fontFamily: "'Bebas Neue', sans-serif" }}>{pct}%</div>
+                <div className="text-xs mt-1" style={{ color: `${color}cc` }}>éxito</div>
+              </div>
+              <div className="rounded-xl border-2 p-4 text-center" style={{ borderColor: C.border, background: C.card }}>
+                <div className="text-xs uppercase tracking-wider font-bold mb-1" style={{ color: C.textBody }}>Mejor racha</div>
+                <div className="text-3xl font-black inline-flex items-center gap-1" style={{ color: C.amberLight, fontFamily: "'Bebas Neue', sans-serif" }}>
+                  <Flame size={20} fill={C.amberLight} stroke={C.amberLight} />{bestStreak}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* PAGES TO REVIEW */}
+          {wrongIds.length > 0 && (
+            <div className="mb-8 rounded-2xl border-2 overflow-hidden" style={{
+              borderColor: `${C.amberLight}4d`,
+              background: `${C.amberLight}0a`,
+            }}>
+              <div className="px-5 py-4 border-b flex items-center gap-2" style={{ borderColor: `${C.amberLight}33` }}>
+                <BookOpen size={16} style={{ color: C.amberLight }} />
+                <h3 className="text-sm font-bold uppercase tracking-wider" style={{ color: '#fde68a' }}>
+                  Páginas para repasar
+                </h3>
+              </div>
+              <div className="p-3 space-y-3">
+                {Object.keys(wrongByTema).sort().map(t => (
+                  <div key={t}>
+                    <div className="text-xs uppercase tracking-wider font-bold mb-1.5 px-2" style={{ color: TEMA_INFO[t].color }}>
+                      Tema {t} · {TEMA_INFO[t].es}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[...new Set(wrongByTema[t].map(q => q.page))].sort((a, b) => a - b).map(p => (
+                        <div
+                          key={p}
+                          className="px-3 py-1.5 rounded-lg border-2 text-sm font-bold flex items-center gap-1.5"
+                          style={{
+                            borderColor: `${C.amberLight}66`,
+                            background: `${C.amberLight}1a`,
+                            color: '#fde68a',
+                          }}
+                        >
+                          <BookOpen size={11} /> Pág. {p}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* ACTIONS */}
+          <div className="space-y-2.5">
+            {wrongIds.length > 0 && (
+              <button
+                onClick={() => {
+                  const reviewQs = QUESTIONS.filter(q => wrongIds.includes(q.id));
+                  startQuiz('practice', null, reviewQs);
+                }}
+                className="w-full py-3.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2"
+                style={{
+                  background: `linear-gradient(90deg, ${C.amberLight}, ${C.amberDark})`,
+                  color: C.bg,
+                  boxShadow: `0 8px 20px ${C.amberLight}40`,
+                }}
+              >
+                <RefreshCw size={15} />
+                REPASAR {wrongIds.length} ERRORES
+              </button>
+            )}
+            <button
+              onClick={() => startQuiz(mode)}
+              className="w-full py-3.5 rounded-xl border-2 font-bold text-sm flex items-center justify-center gap-2"
+              style={{ borderColor: C.border, background: C.card, color: C.amberLight }}
+            >
+              <Play size={15} /> Nueva ronda ({isArcade ? 'Arcade' : mode === 'exam' ? 'Examen' : mode === 'quick' ? 'Rápido' : 'Práctica'})
+            </button>
+            <button
+              onClick={() => setScreen('home')}
+              className="w-full py-3.5 rounded-xl border font-medium text-sm flex items-center justify-center gap-2"
+              style={{ borderColor: C.borderSoft, background: 'transparent', color: C.textMuted }}
+            >
+              <Home size={15} /> Menú principal
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return null;
+}
+
+// ============================================================================
+// SUBCOMPONENTS
+// ============================================================================
+function FontImports() {
+  return (
+    <style>{`
+      @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600;700;800&display=swap');
+      @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(8px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes feverPulse {
+        0%, 100% { box-shadow: inset 0 0 200px rgba(252, 211, 77, 0.25); }
+        50% { box-shadow: inset 0 0 240px rgba(252, 211, 77, 0.45); }
+      }
+      @keyframes floatPoints {
+        0% { opacity: 0; transform: translateY(0) translateX(0) scale(0.8); }
+        15% { opacity: 1; transform: translateY(-12px) translateX(0) scale(1.15); }
+        80% { opacity: 1; transform: translateY(-36px) translateX(0) scale(1); }
+        100% { opacity: 0; transform: translateY(-56px) translateX(0) scale(0.9); }
+      }
+      @keyframes cardShake {
+        0%, 100% { transform: translateX(0); }
+        20% { transform: translateX(-6px); }
+        40% { transform: translateX(6px); }
+        60% { transform: translateX(-4px); }
+        80% { transform: translateX(4px); }
+      }
+    `}</style>
+  );
+}
+
+function GridBg() {
+  return (
+    <div
+      className="absolute inset-0 pointer-events-none"
+      style={{
+        opacity: 0.06,
+        backgroundImage: 'linear-gradient(rgba(252, 211, 77, 0.6) 1px, transparent 1px), linear-gradient(90deg, rgba(252, 211, 77, 0.6) 1px, transparent 1px)',
+        backgroundSize: '40px 40px',
+      }}
+    />
+  );
+}
+
+function ModeButton({ icon, title, subtitle, desc, accent, onClick, special, badge }) {
+  return (
+    <button
+      onClick={onClick}
+      className="w-full text-left p-4 rounded-2xl border-2 transition-all relative"
+      style={{
+        borderColor: special ? accent : `${accent}66`,
+        background: special
+          ? `linear-gradient(135deg, ${accent}1a 0%, rgba(15, 31, 61, 0.85) 100%)`
+          : 'rgba(15, 31, 61, 0.85)',
+        backdropFilter: 'blur(4px)',
+        boxShadow: special ? `0 0 24px ${accent}33` : 'none',
+        minHeight: '76px',
+      }}
+    >
+      {special && (
+        <div className="absolute -top-2 -right-2 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider"
+          style={{
+            background: accent,
+            color: '#0a1628',
+            boxShadow: `0 4px 12px ${accent}66`,
+            letterSpacing: '0.1em',
+          }}>
+          ⚡ NUEVO
+        </div>
+      )}
+      <div className="flex items-center gap-3 sm:gap-4">
+        <div
+          className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0"
+          style={{
+            background: `linear-gradient(135deg, ${accent}, ${accent}cc)`,
+            color: '#0a1628',
+            boxShadow: `0 6px 18px ${accent}40`,
+          }}
+        >
+          {icon}
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-baseline gap-2 mb-1 flex-wrap">
+            <h3 className="text-lg font-black tracking-tight" style={{
+              fontFamily: "'Bebas Neue', sans-serif",
+              color: '#fef3c7',
+              letterSpacing: '0.04em',
+            }}>
+              {title}
+            </h3>
+            <span className="text-xs uppercase tracking-wider font-semibold" style={{ color: '#cbd5e1' }}>
+              {subtitle}
+            </span>
+          </div>
+          <p className="text-sm leading-snug mb-1" style={{ color: '#e2e8f0' }}>{desc}</p>
+          {badge && (
+            <div className="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded text-[11px] font-bold"
+              style={{ background: accent + '22', color: accent }}>
+              <Trophy size={10} /> {badge}
+            </div>
+          )}
+        </div>
+        <ChevronRight size={20} style={{ color: special ? accent : '#94a3b8' }} className="flex-shrink-0" />
+      </div>
+    </button>
+  );
+}
+
+    // === MOUNT ===
+    console.log('Montando React...');
+    try {
+      const root = ReactDOM.createRoot(document.getElementById('root'));
+      root.render(<App />);
+      console.log('React montado correctamente');
+    } catch (err) {
+      console.error('Error al montar:', err);
+      document.getElementById('error').style.display = 'block';
+      document.getElementById('error').textContent = 'MOUNT ERROR:\n' + err.message + '\n\n' + err.stack;
+    }
+
+    // Hide loader after mount
+    setTimeout(() => {
+      const loader = document.getElementById('loader');
+      if (loader) {
+        loader.classList.add('hide');
+        setTimeout(() => loader.remove(), 500);
+      }
+    }, 600);
+  </script>
+</body>
+</html>
